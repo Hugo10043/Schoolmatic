@@ -120,7 +120,7 @@ function obtenerAlumnosFiltrados($conexionBD, $filtros, $pagina, $limite)
 function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto)
 {
 
-    if (trim($nombre) != "" && trim($apellidos) != "" && is_integer($telefono) && trim($dni) != "" && trim($curso) != "" && trim($tipo) != "" && trim($clase) != "" && trim($foto) != "") {
+    if (trim($nombre) != "" && trim($apellidos) != "" && ctype_digit($telefono) && trim($dni) != "" && trim($curso) != "" && trim($tipo) != "" && trim($clase) != "" && trim($foto) != "") {
 
 
         $consulta = "INSERT INTO alumnos (nombre, apellidos, telefono, dni, curso, tipo, clase, foto) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";

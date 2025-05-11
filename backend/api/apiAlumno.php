@@ -4,6 +4,15 @@ header("Access-Control-Allow-Origin: *"); // Permite todas las solicitudes de or
 // Establecer tipo de contenido en JSON
 header("Content-Type: application/json");
 
+header("Access-Control-Allow-Methods: GET, POST");
+
+header("Access-Control-Allow-Headers: Content-Type, Authorization");
+
+// Manejo de preflight OPTIONS
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit();
+}
 
 // Configuración
 require_once "../config/config.php";

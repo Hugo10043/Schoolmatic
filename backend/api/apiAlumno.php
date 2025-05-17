@@ -1,23 +1,27 @@
 <?php
-// Encabezados para permitir CORS
-header("Access-Control-Allow-Origin: *"); // Permite todas las solicitudes de origen
-// Establecer tipo de contenido en JSON
-header("Content-Type: application/json");
-
-header("Access-Control-Allow-Methods: GET, POST");
-
-header("Access-Control-Allow-Headers: Content-Type, Authorization");
-
-// Manejo de preflight OPTIONS
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit();
-}
 
 // Configuración
 require_once "../config/config.php";
 require_once "../config/conectar.php";
 require_once "funciones.php";
+
+configurarCORS();
+
+$headers = getallheaders();
+$token = isset($headers['Authorization']) ? str_replace('Bearer ', '', $headers['Authorization']) : null;
+
+if (!$token) {
+    http_response_code(401);
+    echo json_encode(["error" => "No autorizado"]);
+    die();
+}
+
+$datosToken = verificarToken($token);
+if (!$datosToken) {
+    http_response_code(401);
+    echo json_encode(["error" => "Token inválido o expirado"]);
+    die();
+}
 
 try {
     $conexion = conectar($nombre_host, $nombre_usuario, $password_db, $nombre_db);
@@ -64,10 +68,8 @@ switch ($metodo) {
         }
         break;
 
-    case 'POST':
-        if (isset($entrada["nombre"], $entrada["apellidos"], $entrada["telefono"], $entrada["dni"], $entrada["curso"], $entrada["tipo"], $entrada["clase"], $entrada["foto"])) {
-            $resultado = crearAlumno(
-                $conexion,
+        case 'POST':
+            if (isset(
                 $entrada["nombre"],
                 $entrada["apellidos"],
                 $entrada["telefono"],
@@ -75,15 +77,30 @@ switch ($metodo) {
                 $entrada["curso"],
                 $entrada["tipo"],
                 $entrada["clase"],
-                $entrada["foto"]
-            );
-            http_response_code($resultado["http"]);
-            echo json_encode($resultado["respuesta"]);
-        } else {
-            http_response_code(400);
-            echo json_encode(["error" => "Faltan datos"]);
-        }
-        break;
+                $entrada["foto"],
+                $entrada["usuario"],
+                $entrada["password"]
+            )) {
+                $resultado = crearAlumno(
+                    $conexion,
+                    $entrada["nombre"],
+                    $entrada["apellidos"],
+                    $entrada["telefono"],
+                    $entrada["dni"],
+                    $entrada["curso"],
+                    $entrada["tipo"],
+                    $entrada["clase"],
+                    $entrada["foto"],
+                    $entrada["usuario"],
+                    $entrada["password"]
+                );
+                http_response_code($resultado["http"]);
+                echo json_encode($resultado["respuesta"]);
+            } else {
+                http_response_code(400);
+                echo json_encode(["error" => "Faltan datos"]);
+            }
+            break;
 
     case 'PUT':
         if (isset($entrada["id"], $entrada["nombre"], $entrada["apellidos"], $entrada["telefono"], $entrada["dni"], $entrada["curso"], $entrada["tipo"], $entrada["clase"], $entrada["foto"])) {

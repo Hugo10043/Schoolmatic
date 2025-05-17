@@ -4,8 +4,10 @@ const Inicio = () => {
     const navigate = useNavigate();
 
     const handleLogout = () => {
-        localStorage.removeItem("isAuthenticated");
-        navigate("/");
+        localStorage.removeItem("token");
+        localStorage.removeItem("usuario");
+        localStorage.removeItem("rol");
+        navigate("/login");
     };
 
     return (

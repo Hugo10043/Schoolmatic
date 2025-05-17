@@ -1,13 +1,11 @@
 <?php
-// Encabezados para permitir CORS
-header("Access-Control-Allow-Origin: *"); // Permite todas las solicitudes de origen
-// Establecer tipo de contenido en JSON
-header("Content-Type: application/json");
 
 // Configuración
 require_once "../config/config.php";
 require_once "../config/conectar.php";
-require_once "funciones.php"; 
+require_once "funciones.php";
+
+configurarCORS();
 
 try {
     $conexion = conectar($nombre_host, $nombre_usuario, $password_db, $nombre_db);
@@ -48,23 +46,33 @@ switch ($metodo) {
         }
         break;
 
-    case 'POST':
-        if (isset($entrada["nombre"], $entrada["apellidos"], $entrada["dni"], $entrada["materia"], $entrada["foto"])) {
-            $resultado = crearProfesor(
-                $conexion,
+        case 'POST':
+            if (isset(
                 $entrada["nombre"],
                 $entrada["apellidos"],
                 $entrada["dni"],
                 $entrada["materia"],
-                $entrada["foto"]
-            );
-            http_response_code($resultado["http"]);
-            echo json_encode($resultado["respuesta"]);
-        } else {
-            http_response_code(400);
-            echo json_encode(["error" => "Faltan datos"]);
-        }
-        break;
+                $entrada["foto"],
+                $entrada["usuario"],
+                $entrada["password"]
+            )) {
+                $resultado = crearProfesor(
+                    $conexion,
+                    $entrada["nombre"],
+                    $entrada["apellidos"],
+                    $entrada["dni"],
+                    $entrada["materia"],
+                    $entrada["foto"],
+                    $entrada["usuario"],
+                    $entrada["password"]
+                );
+                http_response_code($resultado["http"]);
+                echo json_encode($resultado["respuesta"]);
+            } else {
+                http_response_code(400);
+                echo json_encode(["error" => "Faltan datos"]);
+            }
+            break;
 
     case 'PUT':
         if (isset($entrada["id"], $entrada["nombre"], $entrada["apellidos"], $entrada["dni"], $entrada["materia"], $entrada["foto"])) {

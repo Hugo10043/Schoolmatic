@@ -1,20 +1,38 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-const Login = ({ onLogin }) => {
+const Login = () => {
     const [credenciales, setCredenciales] = useState({
         usuario: "",
         password: ""
     });
     const navigate = useNavigate();
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        // Validación simple (debes implementar lógica real de autenticación)
-        if (credenciales.usuario && credenciales.password) {
-            localStorage.setItem("isAuthenticated", "true");
-            onLogin();
-            navigate("/");
+        try {
+            const res = await fetch("http://localhost/Schoolmatic/backend/api/apiAuth.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(credenciales)
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.error || "Error de autenticación");
+            }
+
+            const data = await res.json();
+
+            // Guardar token y datos en localStorage
+            localStorage.setItem("token", data.token);
+            localStorage.setItem("usuario", data.usuario);
+            localStorage.setItem("rol", data.rol);
+
+            // Redirigir
+            navigate("/inicio");
+        } catch (err) {
+            alert(err.message);
         }
     };
 

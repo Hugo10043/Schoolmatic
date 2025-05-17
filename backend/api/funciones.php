@@ -1,4 +1,84 @@
 <?php
+////////////////////// AUTENTICACIÓN //////////////////////
+const CLAVE_SECRETA = 'tu_clave_secreta_ultra_segura'; // Cambiar por una clave segura
+
+function generarJWT($datosUsuario)
+{
+    $header = base64_encode(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
+    $payload = base64_encode(json_encode([
+        'sub' => $datosUsuario['id'],
+        'usuario' => $datosUsuario['usuario'],
+        'rol' => $datosUsuario['rol'],
+        'iat' => time(),
+        'exp' => time() + (60 * 60) // Expira en 1 hora
+    ]));
+    $firma = hash_hmac('sha256', "$header.$payload", CLAVE_SECRETA, true);
+    $firmaCodificada = base64_encode($firma);
+
+    return "$header.$payload.$firmaCodificada";
+}
+
+function verificarToken($token)
+{
+    try {
+        $partes = explode('.', $token);
+        if (count($partes) !== 3)
+            return false;
+
+        $firma = base64_decode($partes[2]);
+        $firmaVerificada = hash_hmac('sha256', "{$partes[0]}.{$partes[1]}", CLAVE_SECRETA, true);
+
+        if (!hash_equals($firma, $firmaVerificada))
+            return false;
+
+        $payload = json_decode(base64_decode($partes[1]), true);
+        if ($payload['exp'] < time())
+            return false;
+
+        return $payload;
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
+function validarCredenciales($conexion, $usuario, $password)
+{
+    $stmt = $conexion->prepare("SELECT * FROM usuarios WHERE usuario = ?");
+    $stmt->bind_param("s", $usuario);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+
+    if ($resultado->num_rows === 0)
+        return false;
+
+    $usuario = $resultado->fetch_assoc();
+    if (!password_verify($password, $usuario['password_hash']))
+        return false;
+
+    return [
+        'id' => $usuario['id'],
+        'usuario' => $usuario['usuario'],
+        'rol' => $usuario['rol']
+    ];
+}
+
+
+function configurarCORS()
+{
+    header("Access-Control-Allow-Origin: http://localhost:5173");
+    header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
+    header("Access-Control-Allow-Headers: Content-Type, Authorization");
+    header("Access-Control-Allow-Credentials: true");
+
+    if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
+        http_response_code(200);
+        exit();
+    }
+}
+
+// Llamar esta función al inicio de cada endpoint
+configurarCORS();
+
 
 function generarLinkConFiltros($paginaActual, $total, $limite, $direccion, $filtros, $api)
 {
@@ -18,6 +98,16 @@ function generarLinkConFiltros($paginaActual, $total, $limite, $direccion, $filt
     return "http://localhost/Schoolmatic/backend/api/{$api}.php?page={$nuevaPagina}&limit={$limite}{$queryParams}";
 }
 
+////////////////////// USUARIOS //////////////////////
+function crearUsuario($conexionBD, $usuario, $password, $rol)
+{
+    $password_hash = password_hash($password, PASSWORD_DEFAULT);
+    $consulta = "INSERT INTO usuarios (usuario, password_hash, rol) VALUES (?, ?, ?)";
+    $sentencia = $conexionBD->prepare($consulta);
+    $sentencia->bind_param("sss", $usuario, $password_hash, $rol);
+    $sentencia->execute();
+    return $conexionBD->insert_id;
+}
 
 //////////////////////ALUMNOS
 
@@ -117,15 +207,17 @@ function obtenerAlumnosFiltrados($conexionBD, $filtros, $pagina, $limite)
     return $salida;
 }
 
-function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto)
+function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto, $usuario, $password)
 {
-
     if (trim($nombre) != "" && trim($apellidos) != "" && ctype_digit($telefono) && trim($dni) != "" && trim($curso) != "" && trim($tipo) != "" && trim($clase) != "" && trim($foto) != "") {
 
+        // Crear usuario primero
+        $usuario_id = crearUsuario($conexionBD, $usuario, $password, 'alumno');
 
-        $consulta = "INSERT INTO alumnos (nombre, apellidos, telefono, dni, curso, tipo, clase, foto) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        // Insertar alumno
+        $consulta = "INSERT INTO alumnos (nombre, apellidos, telefono, dni, curso, tipo, clase, foto, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $sentencia = $conexionBD->prepare($consulta);
-        $sentencia->bind_param("ssisssss", $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto);
+        $sentencia->bind_param("ssisssssi", $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto, $usuario_id);
         $sentencia->execute();
 
         $salida["http"] = 200;
@@ -136,20 +228,25 @@ function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, 
         $salida["http"] = 400;
         $salida["respuesta"] = ["error" => "Error en los datos"];
     }
-
     return $salida;
-
 }
 
 
 function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto)
 {
-
     if (is_integer($id) && trim($nombre) != "" && trim($apellidos) != "" && is_integer($telefono) && trim($dni) != "" && trim($curso) != "" && trim($tipo) != "" && trim($clase) != "" && trim($foto) != "") {
 
+        $consulta = "UPDATE alumnos SET 
+            nombre = ?, 
+            apellidos = ?, 
+            telefono = ?, 
+            dni = ?, 
+            curso = ?, 
+            tipo = ?, 
+            clase = ?, 
+            foto = ? 
+        WHERE id = ?";
 
-
-        $consulta = "UPDATE alumnos SET nombre=?, apellidos=?, telefono=?, dni=?, curso=?, tipo=?, clase=?, foto=? WHERE id=?";
         $sentencia = $conexionBD->prepare($consulta);
         $sentencia->bind_param("ssisssssi", $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto, $id);
         $sentencia->execute();
@@ -159,46 +256,63 @@ function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni,
             $salida["respuesta"] = ["error" => "Alumno no modificado. Los datos son los mismos."];
         } else {
             $salida["http"] = 200;
-            $salida["respuesta"] = ["mensaje" => "Modificacion realizada"];
-            $sentencia->close();
+            $salida["respuesta"] = ["mensaje" => "Modificación realizada"];
         }
+        $sentencia->close();
 
     } else {
         $salida["http"] = 400;
         $salida["respuesta"] = ["error" => "Error en los datos"];
     }
-
     return $salida;
-
 }
 
 function borrarAlumno($conexionBD, $id)
 {
-
     if (is_numeric($id)) {
+        // Obtener usuario_id primero
+        $consultaUsuario = "SELECT usuario_id FROM alumnos WHERE id = ?";
+        $stmtUsuario = $conexionBD->prepare($consultaUsuario);
+        $stmtUsuario->bind_param("i", $id);
+        $stmtUsuario->execute();
+        $resultadoUsuario = $stmtUsuario->get_result();
 
-        $consulta = "DELETE FROM alumnos WHERE id=?";
-        $sentencia = $conexionBD->prepare($consulta);
-        $sentencia->bind_param("i", $id);
-        $sentencia->execute();
+        if ($resultadoUsuario->num_rows === 1) {
+            $fila = $resultadoUsuario->fetch_assoc();
+            $usuario_id = $fila['usuario_id'];
 
-        $salida["http"] = 200;
-        $salida["respuesta"] = ["mensaje" => "Borrado realizado"];
+            // Borrar alumno
+            $consultaAlumno = "DELETE FROM alumnos WHERE id=?";
+            $stmtAlumno = $conexionBD->prepare($consultaAlumno);
+            $stmtAlumno->bind_param("i", $id);
+            $stmtAlumno->execute();
 
-
-        if ($sentencia->affected_rows === 0) {
-            $salida["http"] = 404;
-            $salida["respuesta"] = ["error" => "Alumno no encontrado"];
+            // Borrar usuario
+            $consultaUsuarioDelete = "DELETE FROM usuarios WHERE id=?";
+            $stmtUsuarioDelete = $conexionBD->prepare($consultaUsuarioDelete);
+            $stmtUsuarioDelete->bind_param("i", $usuario_id);
+            $stmtUsuarioDelete->execute();
         }
 
-        $sentencia->close();
+        // Manejar respuesta
+        if ($stmtAlumno->affected_rows === 0) {
+            $salida["http"] = 404;
+            $salida["respuesta"] = ["error" => "Alumno no encontrado"];
+        } else {
+            $salida["http"] = 200;
+            $salida["respuesta"] = ["mensaje" => "Alumno y usuario eliminados"];
+        }
+
+        $stmtUsuario->close();
+        $stmtAlumno->close();
+        if (isset($stmtUsuarioDelete))
+            $stmtUsuarioDelete->close();
+
     } else {
         $salida["http"] = 400;
         $salida["respuesta"] = ["error" => "Error en los datos"];
     }
-
     return $salida;
-
 }
 
 //////////////////////PROFESORES
@@ -295,29 +409,42 @@ function obtenerProfesoresFiltrados($conexionBD, $filtros, $pagina, $limite)
     return $salida;
 }
 
-function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto)
+function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto, $usuario, $password)
 {
     if (trim($nombre) !== "" && trim($apellidos) !== "" && trim($dni) !== "" && trim($materia) !== "" && trim($foto) !== "") {
-        $consulta = "INSERT INTO profesores (nombre, apellidos, dni, materia, foto) VALUES (?, ?, ?, ?, ?)";
+
+        // Crear usuario primero
+        $usuario_id = crearUsuario($conexionBD, $usuario, $password, 'profesor');
+
+        // Insertar profesor
+        $consulta = "INSERT INTO profesores (nombre, apellidos, dni, materia, foto, usuario_id) VALUES (?, ?, ?, ?, ?, ?)";
         $sentencia = $conexionBD->prepare($consulta);
-        $sentencia->bind_param("sssss", $nombre, $apellidos, $dni, $materia, $foto);
+        $sentencia->bind_param("sssssi", $nombre, $apellidos, $dni, $materia, $foto, $usuario_id);
         $sentencia->execute();
 
         $salida["http"] = 200;
         $salida["respuesta"] = ["mensaje" => "Profesor insertado correctamente"];
         $sentencia->close();
+
     } else {
         $salida["http"] = 400;
         $salida["respuesta"] = ["error" => "Error en los datos"];
     }
-
     return $salida;
 }
 
 function modificarProfesor($conexionBD, $id, $nombre, $apellidos, $dni, $materia, $foto)
 {
     if (is_numeric($id) && trim($nombre) !== "" && trim($apellidos) !== "" && trim($dni) !== "" && trim($materia) !== "" && trim($foto) !== "") {
-        $consulta = "UPDATE profesores SET nombre=?, apellidos=?, dni=?, materia=?, foto=? WHERE id=?";
+
+        $consulta = "UPDATE profesores SET 
+            nombre = ?, 
+            apellidos = ?, 
+            dni = ?, 
+            materia = ?, 
+            foto = ? 
+        WHERE id = ?";
+
         $sentencia = $conexionBD->prepare($consulta);
         $sentencia->bind_param("sssssi", $nombre, $apellidos, $dni, $materia, $foto, $id);
         $sentencia->execute();
@@ -329,37 +456,59 @@ function modificarProfesor($conexionBD, $id, $nombre, $apellidos, $dni, $materia
             $salida["http"] = 200;
             $salida["respuesta"] = ["mensaje" => "Modificación realizada"];
         }
-
         $sentencia->close();
+
     } else {
         $salida["http"] = 400;
         $salida["respuesta"] = ["error" => "Error en los datos"];
     }
-
     return $salida;
 }
 
 function borrarProfesor($conexionBD, $id)
 {
     if (is_numeric($id)) {
-        $consulta = "DELETE FROM profesores WHERE id=?";
-        $sentencia = $conexionBD->prepare($consulta);
-        $sentencia->bind_param("i", $id);
-        $sentencia->execute();
+        // Obtener usuario_id primero
+        $consultaUsuario = "SELECT usuario_id FROM profesores WHERE id = ?";
+        $stmtUsuario = $conexionBD->prepare($consultaUsuario);
+        $stmtUsuario->bind_param("i", $id);
+        $stmtUsuario->execute();
+        $resultadoUsuario = $stmtUsuario->get_result();
 
-        if ($sentencia->affected_rows === 0) {
+        if ($resultadoUsuario->num_rows === 1) {
+            $fila = $resultadoUsuario->fetch_assoc();
+            $usuario_id = $fila['usuario_id'];
+
+            // Borrar profesor
+            $consultaProfesor = "DELETE FROM profesores WHERE id=?";
+            $stmtProfesor = $conexionBD->prepare($consultaProfesor);
+            $stmtProfesor->bind_param("i", $id);
+            $stmtProfesor->execute();
+
+            // Borrar usuario
+            $consultaUsuarioDelete = "DELETE FROM usuarios WHERE id=?";
+            $stmtUsuarioDelete = $conexionBD->prepare($consultaUsuarioDelete);
+            $stmtUsuarioDelete->bind_param("i", $usuario_id);
+            $stmtUsuarioDelete->execute();
+        }
+
+        // Manejar respuesta
+        if ($stmtProfesor->affected_rows === 0) {
             $salida["http"] = 404;
             $salida["respuesta"] = ["error" => "Profesor no encontrado"];
         } else {
             $salida["http"] = 200;
-            $salida["respuesta"] = ["mensaje" => "Borrado realizado"];
+            $salida["respuesta"] = ["mensaje" => "Profesor y usuario eliminados"];
         }
 
-        $sentencia->close();
+        $stmtUsuario->close();
+        $stmtProfesor->close();
+        if (isset($stmtUsuarioDelete))
+            $stmtUsuarioDelete->close();
+
     } else {
         $salida["http"] = 400;
         $salida["respuesta"] = ["error" => "Error en los datos"];
     }
-
     return $salida;
 }

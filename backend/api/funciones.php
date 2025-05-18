@@ -136,6 +136,34 @@ function obtenerAlumnoPorId($conexionBD, $id)
     return $salida;
 }
 
+function obtenerAlumnoPorUsuarioId($conexionBD, $usuario_id)
+{
+    $consulta = "SELECT * FROM alumnos WHERE usuario_id = ?";
+    $sentencia = $conexionBD->prepare($consulta);
+    $sentencia->bind_param("i", $usuario_id);
+    $sentencia->execute();
+    $resultado = $sentencia->get_result();
+
+    if ($resultado->num_rows === 1) {
+        $alumno = $resultado->fetch_assoc();
+        return [
+            "http" => 200,
+            "respuesta" => [
+                "datos" => [$alumno],
+                "paginacion" => [
+                    "total_resultados" => 1,
+                    "paginas" => 1
+                ]
+            ]
+        ];
+    } else {
+        return [
+            "http" => 404,
+            "respuesta" => ["error" => "Alumno no encontrado"]
+        ];
+    }
+}
+
 function obtenerAlumnosFiltrados($conexionBD, $filtros, $pagina, $limite)
 {
     $condiciones = [];
@@ -207,28 +235,50 @@ function obtenerAlumnosFiltrados($conexionBD, $filtros, $pagina, $limite)
     return $salida;
 }
 
-function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto, $usuario, $password)
+function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto)
 {
-    if (trim($nombre) != "" && trim($apellidos) != "" && ctype_digit($telefono) && trim($dni) != "" && trim($curso) != "" && trim($tipo) != "" && trim($clase) != "" && trim($foto) != "") {
+    // Validar campos obligatorios
+    if (
+        empty(trim($nombre)) ||
+        empty(trim($apellidos)) ||
+        !ctype_digit($telefono) ||
+        empty(trim($dni)) ||
+        empty(trim($curso)) ||
+        empty(trim($tipo)) ||
+        empty(trim($clase))
+    ) {
+        return [
+            "http" => 400,
+            "respuesta" => ["error" => "Campos obligatorios incompletos"]
+        ];
+    }
 
-        // Crear usuario primero
+    try {
+        // Generar usuario y password
+        $usuario = $dni;
+        $password = $telefono;
+
+        // Crear usuario
         $usuario_id = crearUsuario($conexionBD, $usuario, $password, 'alumno');
 
         // Insertar alumno
-        $consulta = "INSERT INTO alumnos (nombre, apellidos, telefono, dni, curso, tipo, clase, foto, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $consulta = "INSERT INTO alumnos (nombre, apellidos, telefono, dni, curso, tipo, clase, foto, usuario_id) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $sentencia = $conexionBD->prepare($consulta);
         $sentencia->bind_param("ssisssssi", $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto, $usuario_id);
         $sentencia->execute();
 
-        $salida["http"] = 200;
-        $salida["respuesta"] = ["id_insertado" => "Alumno insertado correctamente"];
-        $sentencia->close();
+        return [
+            "http" => 200,
+            "respuesta" => ["mensaje" => "Alumno creado", "foto" => $foto]
+        ];
 
-    } else {
-        $salida["http"] = 400;
-        $salida["respuesta"] = ["error" => "Error en los datos"];
+    } catch (mysqli_sql_exception $e) {
+        return [
+            "http" => 500,
+            "respuesta" => ["error" => "Error en la base de datos: " . $e->getMessage()]
+        ];
     }
-    return $salida;
 }
 
 
@@ -240,7 +290,7 @@ function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni,
             nombre = ?, 
             apellidos = ?, 
             telefono = ?, 
-            dni = ?, 
+            dni = ?,
             curso = ?, 
             tipo = ?, 
             clase = ?, 
@@ -253,18 +303,26 @@ function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni,
 
         if ($sentencia->affected_rows === 0) {
             $salida["http"] = 400;
-            $salida["respuesta"] = ["error" => "Alumno no modificado. Los datos son los mismos."];
+            $salida["respuesta"] = ["error" => "Alumno no modificado"];
         } else {
+            // Obtener datos actualizados
+            $consultaActualizado = "SELECT * FROM alumnos WHERE id = ?";
+            $stmtActualizado = $conexionBD->prepare($consultaActualizado);
+            $stmtActualizado->bind_param("i", $id);
+            $stmtActualizado->execute();
+            $resultadoActualizado = $stmtActualizado->get_result();
+            $alumnoActualizado = $resultadoActualizado->fetch_assoc();
+    
             $salida["http"] = 200;
-            $salida["respuesta"] = ["mensaje" => "Modificación realizada"];
+            $salida["respuesta"] = [
+                "mensaje" => "Modificación realizada",
+                "datos" => $alumnoActualizado
+            ];
+            $stmtActualizado->close();
         }
-        $sentencia->close();
-
-    } else {
-        $salida["http"] = 400;
-        $salida["respuesta"] = ["error" => "Error en los datos"];
+        
+        return $salida;
     }
-    return $salida;
 }
 
 function borrarAlumno($conexionBD, $id)

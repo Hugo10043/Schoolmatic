@@ -12,11 +12,16 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
-    const auth = localStorage.getItem("isAuthenticated");
-    if (auth) {
-      setIsAuthenticated(true);
-    }
+    const token = localStorage.getItem("token");
+    setIsAuthenticated(!!token);
   }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("usuario");
+    localStorage.removeItem("rol");
+    setIsAuthenticated(false);
+  };
 
   return (
     <Router>
@@ -48,6 +53,12 @@ function App() {
                 >
                   Profesores
                 </Link>
+                <button
+                  onClick={handleLogout}
+                  className="absolute top-4 right-4 bg-red-500 text-white px-4 py-2 rounded"
+                >
+                  Cerrar sesión
+                </button>
               </nav>
             </div>
           </header>

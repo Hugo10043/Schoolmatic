@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-const Login = () => {
+const Login = ({ onLogin }) => {
     const [credenciales, setCredenciales] = useState({
         usuario: "",
         password: ""
@@ -29,8 +29,9 @@ const Login = () => {
             localStorage.setItem("usuario", data.usuario);
             localStorage.setItem("rol", data.rol);
 
-            // Redirigir
-            navigate("/inicio");
+            onLogin();  // Actualizar estado de autenticación
+            navigate("/inicio", { replace: true });  // Forzar redirección
+            
         } catch (err) {
             alert(err.message);
         }

@@ -152,7 +152,7 @@ switch ($metodo) {
                     }
         
                     // Procesar nueva imagen si se envía
-                    $nombreArchivo = obtenerFotoActual($conexion, $idUsuario);
+                    $nombreArchivo = obtenerFotoActualAlumno($conexion, $idUsuario);
                     if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
                         $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
                         $extensionesPermitidas = ['jpg', 'jpeg', 'png'];

@@ -73,8 +73,16 @@ function Alumnos() {
             }
 
             if (!res.ok) {
-                const errorText = await res.text();
-                throw new Error(errorText || "Error al obtener alumnos");
+                const data = await res.json();
+
+                if (res.status === 404 && data.error === "No hay alumnos") {
+                    setAlumnosFiltrados([]);
+                    setPaginacion({ paginas: 0, total: 0 });
+                    setCargando(false);
+                    return;
+                }
+
+                throw new Error(data.error || "Error al obtener alumnos");
             }
 
             const data = await res.json();

@@ -65,7 +65,7 @@ function validarCredenciales($conexion, $usuario, $password)
 
 function configurarCORS()
 {
-    header("Access-Control-Allow-Origin: http://localhost:5173");
+    header("Access-Control-Allow-Origin: http://localhost:5174");
     header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
     header("Access-Control-Allow-Headers: Content-Type, Authorization");
     header("Access-Control-Allow-Credentials: true");
@@ -281,7 +281,7 @@ function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, 
     }
 }
 
-function obtenerFotoActual($conexion, $id)
+function obtenerFotoActualAlumno($conexion, $id)
 {
     $stmt = $conexion->prepare("SELECT foto FROM alumnos WHERE id = ?");
     $stmt->bind_param("i", $id);
@@ -409,6 +409,46 @@ function obtenerProfesorPorId($conexionBD, $id)
     return $salida;
 }
 
+function obtenerFotoActualProfesor($conexion, $id)
+{
+    $stmt = $conexion->prepare("SELECT foto FROM profesores WHERE id = ?");
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+    if ($fila = $resultado->fetch_assoc()) {
+        return $fila['foto'];
+    }
+    return 'default.png';
+}
+
+function obtenerProfesorPorUsuarioId($conexionBD, $usuario_id)
+{
+    $consulta = "SELECT * FROM profesores WHERE usuario_id = ?";
+    $sentencia = $conexionBD->prepare($consulta);
+    $sentencia->bind_param("i", $usuario_id);
+    $sentencia->execute();
+    $resultado = $sentencia->get_result();
+
+    if ($resultado->num_rows === 1) {
+        $profesor = $resultado->fetch_assoc();
+        return [
+            "http" => 200,
+            "respuesta" => [
+                "datos" => [$profesor],
+                "paginacion" => [
+                    "total_resultados" => 1,
+                    "paginas" => 1
+                ]
+            ]
+        ];
+    } else {
+        return [
+            "http" => 404,
+            "respuesta" => ["error" => "Profesor no encontrado"]
+        ];
+    }
+}
+
 function obtenerProfesoresFiltrados($conexionBD, $filtros, $pagina, $limite)
 {
     $condiciones = [];
@@ -480,28 +520,47 @@ function obtenerProfesoresFiltrados($conexionBD, $filtros, $pagina, $limite)
     return $salida;
 }
 
-function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto, $usuario, $password)
+function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto)
 {
-    if (trim($nombre) !== "" && trim($apellidos) !== "" && trim($dni) !== "" && trim($materia) !== "" && trim($foto) !== "") {
+    // Validar campos obligatorios
+    if (
+        empty(trim($nombre)) ||
+        empty(trim($apellidos)) ||
+        empty(trim($dni)) ||
+        empty(trim($materia))
+    ) {
+        return [
+            "http" => 400,
+            "respuesta" => ["error" => "Campos obligatorios incompletos"]
+        ];
+    }
 
-        // Crear usuario primero
+    try {
+        // Generar usuario y password
+        $usuario = $dni;
+        $password = $materia;
+
+        // Crear usuario
         $usuario_id = crearUsuario($conexionBD, $usuario, $password, 'profesor');
 
-        // Insertar profesor
-        $consulta = "INSERT INTO profesores (nombre, apellidos, dni, materia, foto, usuario_id) VALUES (?, ?, ?, ?, ?, ?)";
+        // Insertar alumno
+        $consulta = "INSERT INTO profesores (nombre, apellidos, dni, materia, foto, usuario_id) 
+                    VALUES (?, ?, ?, ?, ?, ?)";
         $sentencia = $conexionBD->prepare($consulta);
         $sentencia->bind_param("sssssi", $nombre, $apellidos, $dni, $materia, $foto, $usuario_id);
         $sentencia->execute();
 
-        $salida["http"] = 200;
-        $salida["respuesta"] = ["mensaje" => "Profesor insertado correctamente"];
-        $sentencia->close();
+        return [
+            "http" => 200,
+            "respuesta" => ["mensaje" => "Profesor creado", "foto" => $foto]
+        ];
 
-    } else {
-        $salida["http"] = 400;
-        $salida["respuesta"] = ["error" => "Error en los datos"];
+    } catch (mysqli_sql_exception $e) {
+        return [
+            "http" => 500,
+            "respuesta" => ["error" => "Error en la base de datos: " . $e->getMessage()]
+        ];
     }
-    return $salida;
 }
 
 function modificarProfesor($conexionBD, $id, $nombre, $apellidos, $dni, $materia, $foto)

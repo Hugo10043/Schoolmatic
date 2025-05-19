@@ -1,14 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 
 function Alumnos() {
+
     const [alumnosFiltrados, setAlumnosFiltrados] = useState([]);
+
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState(null);
+
     const [paginacion, setPaginacion] = useState({});
     const navigate = useNavigate();
+
     const [usuarioRol] = useState(localStorage.getItem("rol"));
     const [edicion, setEdicion] = useState(false);
+
     const [formData, setFormData] = useState({});
 
     const [nuevoAlumno, setNuevoAlumno] = useState({
@@ -31,90 +36,85 @@ function Alumnos() {
     });
 
     const [imagenSeleccionada, setImagenSeleccionada] = useState(null);
-
     const [cursosDisponibles, setCursosDisponibles] = useState([]);
+    
     const [paginaActual, setPaginaActual] = useState(1);
     const alumnosPorPagina = 6;
 
-    useEffect(() => {
-        const abortController = new AbortController();
+    const fetchAlumnos = useCallback(async (abortController) => {
+        try {
+            const token = localStorage.getItem("token");
 
-        const fetchAlumnos = async () => {
-            try {
-                const token = localStorage.getItem("token");
+            if (!token) throw new Error("No hay token de autenticación");
 
-                if (!token) {
-                    throw new Error("No hay token de autenticación");
+            const params = new URLSearchParams({
+                page: paginaActual,
+                limit: alumnosPorPagina,
+            });
+
+            Object.entries(filtros).forEach(([key, value]) => {
+                if (value) params.append(key, value);
+            });
+
+            const res = await fetch(
+                `http://localhost/Schoolmatic/backend/api/apiAlumno.php?${params.toString()}`,
+                {
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    },
+                    signal: abortController.signal
                 }
+            );
 
-                const params = new URLSearchParams({
-                    page: paginaActual,
-                    limit: alumnosPorPagina,
+            if (res.status === 401) {
+                localStorage.removeItem("token");
+                window.location.href = "/";
+                return;
+            }
+
+            if (!res.ok) {
+                const errorText = await res.text();
+                throw new Error(errorText || "Error al obtener alumnos");
+            }
+
+            const data = await res.json();
+
+            setAlumnosFiltrados(data.datos);
+            setPaginacion(data.paginacion || {});
+            setCargando(false);
+
+            if (usuarioRol === 'alumno') {
+                const alumno = data.datos[0];
+                setFormData({
+                    id: alumno.id,
+                    nombre: alumno.nombre,
+                    apellidos: alumno.apellidos,
+                    telefono: alumno.telefono,
+                    dni: alumno.dni,
+                    curso: alumno.curso,
+                    tipo: alumno.tipo,
+                    clase: alumno.clase,
+                    foto: alumno.foto
                 });
+            }
 
-                Object.entries(filtros).forEach(([key, value]) => {
-                    if (value) params.append(key, value);
-                });
-
-                const res = await fetch(
-                    `http://localhost/Schoolmatic/backend/api/apiAlumno.php?${params.toString()}`,
-                    {
-                        headers: {
-                            "Authorization": `Bearer ${token}`
-                        },
-                        signal: abortController.signal
-                    }
-                );
-
-                if (res.status === 401) {
-                    localStorage.removeItem("token");
-                    window.location.href = "/";
-                    return;
-                }
-
-                if (!res.ok) {
-                    const errorText = await res.text();
-                    throw new Error(errorText || "Error al obtener alumnos");
-                }
-
-                const data = await res.json();
-
-                setAlumnosFiltrados(data.datos);
-                setPaginacion(data.paginacion || {});
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                setError(err.message);
                 setCargando(false);
-
-                // Si es alumno, cargar sus datos en el formulario
-                if (usuarioRol === 'alumno') {
-                    const alumno = data.datos[0];
-                    setFormData({
-                        id: alumno.id,
-                        nombre: alumno.nombre,
-                        apellidos: alumno.apellidos,
-                        telefono: alumno.telefono,
-                        dni: alumno.dni,
-                        curso: alumno.curso,
-                        tipo: alumno.tipo,
-                        clase: alumno.clase,
-                        foto: alumno.foto
-                    });
-                }
-
-            } catch (err) {
-                if (err.name !== 'AbortError') {
-                    setError(err.message);
-                    setCargando(false);
-                    if (err.message.includes("401")) {
-                        localStorage.removeItem("token");
-                        navigate("/");
-                    }
+                if (err.message.includes("401")) {
+                    localStorage.removeItem("token");
+                    navigate("/");
                 }
             }
-        };
-
-        fetchAlumnos();
-
-        return () => abortController.abort();
+        }
     }, [paginaActual, filtros, navigate, usuarioRol]);
+
+    useEffect(() => {
+        const abortController = new AbortController();
+        fetchAlumnos(abortController);
+        return () => abortController.abort();
+    }, [fetchAlumnos]);
 
     const handleFileChange = (e) => {
         const file = e.target.files[0];
@@ -125,41 +125,41 @@ function Alumnos() {
 
     const handleUpdate = async (e) => {
         e.preventDefault();
+
         try {
             const token = localStorage.getItem("token");
 
-            // Verificar que tenemos el ID
             if (!formData.id) throw new Error("ID de alumno no encontrado");
 
+            const form = new FormData();
+            form.append("id", formData.id);
+            form.append("nombre", formData.nombre);
+            form.append("apellidos", formData.apellidos);
+            form.append("telefono", formData.telefono);
+            form.append("foto", imagenSeleccionada || formData.foto);
+
             const res = await fetch(`http://localhost/Schoolmatic/backend/api/apiAlumno.php`, {
-                method: "PUT",
+                method: "POST",
                 headers: {
-                    "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 },
-                body: JSON.stringify(formData)
+                body: form
             });
 
-            if (!res.ok) {
-                const errorData = await res.json();
-                throw new Error(errorData.error || "Error al actualizar");
-            }
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Error al actualizar");
 
-            // Obtener la respuesta completa
-            await res.json();
+            alert("¡Datos actualizados correctamente!");
+            setEdicion(false);
 
-            // Recargar datos desde el servidor
+            // Actualizar datos
             const refreshRes = await fetch(`http://localhost/Schoolmatic/backend/api/apiAlumno.php?usuario_id=${formData.id}`, {
                 headers: {
                     "Authorization": `Bearer ${token}`
                 }
             });
-
             const refreshedData = await refreshRes.json();
-            setFormData(refreshedData.datos[0]); // <-- Usar datos actualizados
-
-            alert("¡Datos actualizados correctamente!");
-            setEdicion(false);
+            setFormData(refreshedData.datos[0]);
 
         } catch (err) {
             alert(err.message);
@@ -190,17 +190,38 @@ function Alumnos() {
                 headers: {
                     "Authorization": `Bearer ${token}`
                 },
-                body: formData // Enviamos FormData en lugar de JSON
+                body: formData
             });
 
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Error al agregar alumno");
 
             alert("Alumno agregado!");
-            // Resetear estados
-            setNuevoAlumno({ ...nuevoAlumno, foto: 'mifoto.png' });
+
+            // Actualizar lista
+            setFiltros({
+                nombre: "",
+                apellidos: "",
+                curso: "",
+                tipo: "",
+                clase: "",
+            });
+            setPaginaActual(1);
+            await fetchAlumnos(new AbortController());
+
+            // Resetear formulario
+            setNuevoAlumno({
+                nombre: "",
+                apellidos: "",
+                telefono: "",
+                dni: "",
+                curso: "",
+                tipo: "",
+                clase: "",
+                foto: ""
+            });
             setImagenSeleccionada(null);
-            document.getElementById('inputFoto').value = ''; // Limpiar input file
+            document.getElementById('inputFoto').value = '';
 
         } catch (err) {
             alert(err.message);
@@ -484,10 +505,11 @@ function Alumnos() {
                             <div className="flex flex-col">
                                 <label className="text-sm font-medium text-gray-700 mb-1">Foto</label>
                                 <input
-                                    type="text"
-                                    value={formData.foto || ''}
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => setImagenSeleccionada(e.target.files[0])}
                                     className="p-3 border border-gray-300 rounded-lg"
-                                    disabled
+                                    disabled={!edicion}
                                 />
                             </div>
 

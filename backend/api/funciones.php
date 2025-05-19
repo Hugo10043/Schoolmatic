@@ -281,6 +281,19 @@ function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, 
     }
 }
 
+function obtenerFotoActual($conexion, $id)
+{
+    $stmt = $conexion->prepare("SELECT foto FROM alumnos WHERE id = ?");
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+    if ($fila = $resultado->fetch_assoc()) {
+        return $fila['foto'];
+    }
+    return 'default.png';
+}
+
+
 
 function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto)
 {

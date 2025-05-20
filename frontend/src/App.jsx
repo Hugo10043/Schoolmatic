@@ -7,9 +7,12 @@ import Login from './pages/Login';
 import Inicio from './pages/Inicio';
 import Alumnos from './pages/Alumnos';
 import Profesores from './pages/Profesores';
+import Calendario from './pages/Calendario';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const rol = localStorage.getItem("rol");
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -41,21 +44,31 @@ function App() {
                 >
                   Inicio
                 </Link>
+                {rol != "profesor" && (
                 <Link
                   to="/alumnos"
                   className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
                 >
-                  Alumnos
+                {rol == "admin" ? "Alumnos" : "Mis datos"}
                 </Link>
+                )}
+                {rol != "alumno" && (
                 <Link
                   to="/profesores"
                   className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
                 >
-                  Profesores
+                  {rol == "admin" ? "Profesores" : "Mis datos"}
+                </Link>
+                )}
+                <Link
+                  to="/calendario"
+                  className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
+                >
+                  Calendario
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="absolute top-4 right-4 bg-red-500 text-white px-4 py-2 rounded"
+                  className=" bg-red-500 text-white font-semibold px-4 py-2 rounded-xl shadow hover:bg-red-400 transition"
                 >
                   Cerrar sesión
                 </button>
@@ -87,6 +100,10 @@ function App() {
             <Route
               path="/profesores"
               element={isAuthenticated ? <Profesores /> : <Navigate to="/" />}
+            />
+            <Route
+              path="/calendario"
+              element={isAuthenticated ? <Calendario /> : <Navigate to="/" />}
             />
           </Routes>
         </main>

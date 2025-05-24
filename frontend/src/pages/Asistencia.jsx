@@ -66,19 +66,37 @@ const Asistencia = () => {
     }, [rol]);
 
     const justificarFalta = async (asistenciaId, comentario) => {
-        await fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${localStorage.getItem("token")}`
-            },
-            body: JSON.stringify({ id: asistenciaId, comentario })
-        });
-        setMisAsistencias(misAsistencias.map(a =>
-            a.id === asistenciaId ? { ...a, estado: 'justificado', comentario } : a
-        ));
-    };
+        try {
+            const response = await fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem("token")}`
+                },
+                body: JSON.stringify({
+                    id: Number(asistenciaId),
+                    comentario: comentario
+                })
+            });
 
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Error del servidor");
+
+            // Recargar las asistencias del alumno
+            const res = await fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
+                headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+            });
+            const newData = await res.json();
+
+            // Actualizar el estado con los nuevos datos
+            setMisAsistencias(newData.asistencias || []);
+
+        } catch (error) {
+            console.error("Error:", error);
+            alert(error.message);
+        }
+    };
+    
     return (
         <div className="p-6 max-w-7xl mx-auto">
             {rol === 'profesor' ? (
@@ -144,6 +162,18 @@ const Asistencia = () => {
                                     >
                                         Ausente
                                     </button>
+                                    <button
+                                        onClick={() => setAsistenciasPendientes(prev => ({
+                                            ...prev,
+                                            [alumno.id]: 'justificada'
+                                        }))}
+                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'justificada'
+                                            ? 'bg-yellow-500 text-white'
+                                            : 'bg-gray-200'
+                                            }`}
+                                    >
+                                        Justificada
+                                    </button>
                                 </div>
                             </div>
                         ))}
@@ -191,32 +221,75 @@ const Asistencia = () => {
                     </div>
                 </>
             ) : rol === 'alumno' ? (
-                <>
-                    <h2 className="text-3xl font-bold mb-6">Mis Asistencias</h2>
-                    <div className="space-y-4">
-                        {misAsistencias.map(asistencia => (
-                            <div key={asistencia.id} className="bg-white p-4 rounded shadow">
-                                <div className="flex justify-between">
-                                    <span>{new Date(asistencia.fecha).toLocaleDateString()}</span>
-                                    <span className={`font-bold ${asistencia.estado === 'presente' ? 'text-green-500' : 'text-red-500'}`}>
-                                        {asistencia.estado}
-                                    </span>
-                                </div>
-                                {asistencia.estado !== 'presente' && (
-                                    <div className="mt-2">
-                                        <input
-                                            type="text"
-                                            placeholder="Justificación"
-                                            className="p-2 border rounded w-full"
-                                            onBlur={e => justificarFalta(asistencia.id, e.target.value)}
-                                            defaultValue={asistencia.comentario}
-                                        />
+                    <>
+                        <h2 className="text-3xl font-bold mb-6 text-gray-800">Mis Faltas de Asistencia</h2>
+                        <div className="space-y-4">
+                            {misAsistencias
+                                .filter(a => a.estado !== 'presente') 
+                                .map(asistencia => (
+                                    <div key={`asistencia-${asistencia.id}-${asistencia.fecha}`} className="bg-white p-4 rounded-lg shadow-md border-l-4 border-red-500 hover:shadow-lg transition-shadow">
+                                        <div className="flex justify-between items-center mb-2">
+                                            <div>
+                                                <span className="text-gray-600 font-medium">
+                                                    {new Date(asistencia.fecha).toLocaleDateString('es-ES', {
+                                                        weekday: 'long',
+                                                        year: 'numeric',
+                                                        month: 'long',
+                                                        day: 'numeric'
+                                                    })}
+                                                </span>
+                                                <span className={`ml-4 px-2 py-1 rounded text-sm font-semibold ${asistencia.estado === 'Justificada' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}>
+                                                    {asistencia.estado}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        {asistencia.estado === 'ausente' && (
+                                            
+                                            <div className="mt-3">
+                                                <form onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    const comentario = e.target.comentario.value.trim();
+                                                    if (comentario) {
+                                                        justificarFalta(asistencia.id, comentario);
+                                                        e.target.reset();
+                                                    }
+                                                }}>
+                                                    <textarea
+                                                        name="comentario"
+                                                        placeholder="Escribe tu justificación..."
+                                                        className="w-full p-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                        rows="2"
+                                                        required
+                                                    />
+                                                    <div className="mt-2 flex justify-end gap-2">
+                                                        <button
+                                                            type="submit"
+                                                            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                                                        >
+                                                            Enviar Justificación
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        )}
+
+                                        {asistencia.comentario && (
+                                            <div className="mt-2 p-2 bg-gray-50 rounded-md border border-gray-200">
+                                                <p className="text-sm text-gray-600">
+                                                    <span className="font-semibold">Justificación:</span> {asistencia.comentario}
+                                                </p>
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                </>
+                                ))}
+
+                            {misAsistencias.filter(a => a.estado !== 'presente').length === 0 && (
+                                <div className="text-center py-6 text-gray-500">
+                                    ¡Perfecto! No tienes faltas de asistencia.
+                                </div>
+                            )}
+                        </div>
+                    </>
             ) : null}
         </div>
     );

@@ -72,11 +72,11 @@ switch ($metodo) {
         } elseif ($datosToken['rol'] === 'alumno') {
             // Obtener asistencias del alumno
             $stmt = $conexion->prepare("
-                SELECT a.fecha, a.estado, a.comentario 
-                FROM asistencias a
-                INNER JOIN alumnos al ON a.id_alumno = al.id
-                WHERE al.usuario_id = ?
-                ORDER BY a.fecha DESC
+                    SELECT a.id, a.fecha, a.estado, a.comentario
+                    FROM asistencias a
+                    INNER JOIN alumnos al ON a.id_alumno = al.id
+                    WHERE al.usuario_id = ?
+                    ORDER BY a.fecha DESC
             ");
             $stmt->bind_param("i", $datosToken['sub']);
             $stmt->execute();
@@ -86,20 +86,16 @@ switch ($metodo) {
         }
         break;
 
+    // Dentro del case 'POST' (backend)
     case 'POST':
         if ($datosToken['rol'] === 'profesor') {
             $input = json_decode(file_get_contents('php://input'), true);
 
-            // 1. Obtener el ID real del profesor desde la tabla profesores
-            $stmt = $conexion->prepare("
-                    SELECT id 
-                    FROM profesores 
-                    WHERE usuario_id = ?
-                ");
-            $stmt->bind_param("i", $datosToken['sub']);
-            $stmt->execute();
-            $result = $stmt->get_result();
-            $profesor = $result->fetch_assoc();
+            // Obtener el ID del profesor (¡MOVER ESTO FUERA DEL ELSE!)
+            $stmtProf = $conexion->prepare("SELECT id FROM profesores WHERE usuario_id = ?");
+            $stmtProf->bind_param("i", $datosToken['sub']);
+            $stmtProf->execute();
+            $profesor = $stmtProf->get_result()->fetch_assoc();
 
             if (!$profesor) {
                 http_response_code(404);
@@ -107,27 +103,50 @@ switch ($metodo) {
                 exit;
             }
 
-            // 2. Usar el ID real del profesor
-            $stmt = $conexion->prepare("
-                    INSERT INTO asistencias 
-                    (id_alumno, id_profesor, fecha, estado, comentario) 
-                    VALUES (?, ?, ?, ?, ?)
+            // Verificar si ya existe una asistencia para este alumno en la fecha
+            $stmtCheck = $conexion->prepare("
+                SELECT id 
+                FROM asistencias 
+                WHERE id_alumno = ? AND fecha = ?
+            ");
+            $stmtCheck->bind_param("is", $input['alumno_id'], $input['fecha']);
+            $stmtCheck->execute();
+            $existing = $stmtCheck->get_result()->fetch_assoc();
+
+            // Si existe, actualizar el estado
+            if ($existing) {
+                $stmt = $conexion->prepare("
+                    UPDATE asistencias 
+                    SET estado = ?, id_profesor = ?
+                    WHERE id = ?
                 ");
-            $stmt->bind_param(
-                "iisss",
-                $input['alumno_id'],
-                $profesor['id'], // <--- ID CORRECTO
-                $input['fecha'],
-                $input['estado'],
-                $input['comentario']
-            );
+                $stmt->bind_param(
+                    "sii",
+                    $input['estado'],
+                    $profesor['id'], // <--- Usar el ID obtenido
+                    $existing['id']
+                );
+            } else { // Si no existe, insertar nuevo
+                $stmt = $conexion->prepare("
+                    INSERT INTO asistencias 
+                    (id_alumno, id_profesor, fecha, estado) 
+                    VALUES (?, ?, ?, ?)
+                ");
+                $stmt->bind_param(
+                    "iiss",
+                    $input['alumno_id'],
+                    $profesor['id'], // <--- Usar el ID obtenido
+                    $input['fecha'],
+                    $input['estado']
+                );
+            }
 
             try {
                 $stmt->execute();
-                echo json_encode(["mensaje" => "Asistencia registrada"]);
+                echo json_encode(["mensaje" => "Asistencia guardada"]);
             } catch (mysqli_sql_exception $e) {
                 http_response_code(400);
-                echo json_encode(["error" => "Error al registrar: " . $e->getMessage()]);
+                echo json_encode(["error" => "Error: " . $e->getMessage()]);
             }
         }
         break;
@@ -135,16 +154,66 @@ switch ($metodo) {
     case 'PUT':
         if ($datosToken['rol'] === 'alumno') {
             $input = json_decode(file_get_contents('php://input'), true);
-            $stmt = $conexion->prepare("
-                UPDATE asistencias 
-                SET estado = 'justificado', comentario = ?
-                WHERE id = ? AND id_alumno = ?
-            ");
-            $stmt->bind_param("sii", $input['comentario'], $input['id'], $datosToken['sub']);
-            $stmt->execute();
-            echo json_encode(["mensaje" => "Falta justificada"]);
+
+            // Validar entrada
+            if (!isset($input['id'], $input['comentario'])) {
+                http_response_code(400);
+                echo json_encode(["error" => "Datos incompletos"]);
+                exit;
+            }
+
+            // Obtener id_alumno a partir de usuario_id
+            $stmtAlumno = $conexion->prepare("SELECT id FROM alumnos WHERE usuario_id = ?");
+            $stmtAlumno->bind_param("i", $datosToken['sub']);
+            $stmtAlumno->execute();
+            $resAlumno = $stmtAlumno->get_result()->fetch_assoc();
+
+            if (!$resAlumno) {
+                http_response_code(404);
+                echo json_encode(["error" => "Alumno no encontrado"]);
+                exit;
+            }
+
+            $id_alumno = $resAlumno['id'];
+
+            // Usar transacciones para integridad
+            $conexion->begin_transaction();
+
+            try {
+                $stmt = $conexion->prepare("
+                        UPDATE asistencias 
+                        SET estado = 'justificada', comentario = ?
+                        WHERE id = ? AND id_alumno = ?
+                    ");
+
+                if (!$stmt)
+                    throw new Exception("Error en preparación: " . $conexion->error);
+
+                $stmt->bind_param(
+                    "sii",
+                    $input['comentario'],
+                    $input['id'],
+                    $id_alumno
+                );
+
+                if (!$stmt->execute())
+                    throw new Exception("Error en ejecución: " . $stmt->error);
+
+                if ($stmt->affected_rows === 0) {
+                    throw new Exception("No se actualizó ningún registro");
+                }
+
+                $conexion->commit();
+                echo json_encode(["mensaje" => "Falta justificada"]);
+
+            } catch (Exception $e) {
+                $conexion->rollback();
+                http_response_code(400);
+                echo json_encode(["error" => $e->getMessage()]);
+            }
         }
         break;
+
 
     default:
         http_response_code(405);

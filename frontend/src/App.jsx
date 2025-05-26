@@ -61,12 +61,13 @@ function App() {
                   {rol == "admin" ? "Profesores" : "Mis datos"}
                 </Link>
                 )}
-                  <Link
-                    to="/asistencia"
-                    className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
-                  >
-                    {rol == "alumno" ? "Asistencias" : "Faltas de asistencia"}
-                  </Link>
+                <Link
+                  to="/asistencia"
+                  className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
+                >
+                  {rol === "alumno" ? "Asistencias": rol === "profesor" ? "Faltas de asistencia" : "Asignación clases"}
+                </Link>
+
                 <Link
                   to="/calendario"
                   className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"

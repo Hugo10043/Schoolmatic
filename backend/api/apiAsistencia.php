@@ -33,6 +33,15 @@ $metodo = $_SERVER['REQUEST_METHOD'];
 
 switch ($metodo) {
     case 'GET':
+        if ($datosToken['rol'] === 'admin' && isset($_GET['profesores'])) {
+            $stmt = $conexion->prepare("SELECT id, nombre, apellidos FROM profesores");
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $profesores = $result->fetch_all(MYSQLI_ASSOC);
+
+            echo json_encode(["profesores" => $profesores]);
+            exit;
+        }
         if ($datosToken['rol'] === 'profesor') {
             // Obtener clases asignadas al profesor
             if (isset($_GET['clases'])) {
@@ -88,8 +97,8 @@ switch ($metodo) {
 
     // Dentro del case 'POST' (backend)
     case 'POST':
-        if ($datosToken['rol'] === 'profesor') {
-            $input = json_decode(file_get_contents('php://input'), true);
+        $input = json_decode(file_get_contents('php://input'), true);
+        if ($datosToken['rol'] === 'profesor') { 
 
             // Obtener el ID del profesor (¡MOVER ESTO FUERA DEL ELSE!)
             $stmtProf = $conexion->prepare("SELECT id FROM profesores WHERE usuario_id = ?");
@@ -148,6 +157,36 @@ switch ($metodo) {
                 http_response_code(400);
                 echo json_encode(["error" => "Error: " . $e->getMessage()]);
             }
+        }else if ($datosToken['rol'] === 'admin'){
+            if (
+                !isset($input['id_profesor'], $input['tipo_curso'], $input['curso'], $input['clase']) ||
+                empty($input['id_profesor']) ||
+                empty($input['tipo_curso']) ||
+                empty($input['curso']) ||
+                empty($input['clase'])
+            ) {
+                http_response_code(400);
+                echo json_encode(['error' => 'Datos incompletos']);
+                exit;
+            }
+
+            $idProfesor = $input['id_profesor'];
+            $tipoCurso = $input['tipo_curso'];
+            $curso = $input['curso'];
+            $clase = $input['clase'];
+
+            // Corregir la variable de conexión ($db -> $conexion)
+            $stmt = $conexion->prepare("INSERT INTO profesor_clases (id_profesor, tipo_curso, curso, clase) VALUES (?, ?, ?, ?)");
+            $stmt->bind_param("isss", $idProfesor, $tipoCurso, $curso, $clase); // Usar bind_param para seguridad
+
+            try {
+                $stmt->execute();
+                echo json_encode(['success' => true]);
+            } catch (mysqli_sql_exception $e) {
+                http_response_code(500);
+                echo json_encode(["error" => "Error en la base de datos: " . $e->getMessage()]);
+            }
+            exit;
         }
         break;
 

@@ -9,6 +9,7 @@ import Alumnos from './pages/Alumnos';
 import Profesores from './pages/Profesores';
 import Calendario from './pages/Calendario';
 import Asistencia from './pages/Asistencia';
+import Notas from './pages/Notas';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -69,6 +70,13 @@ function App() {
                 </Link>
 
                 <Link
+                  to="/notas"
+                  className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
+                >
+                  {rol === "alumno" ? "Notas" : rol === "profesor" ? "Evaluaciones" : "No se"}
+                </Link>
+
+                <Link
                   to="/calendario"
                   className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
                 >
@@ -116,6 +124,10 @@ function App() {
             <Route
               path="/asistencia"
               element={isAuthenticated ? <Asistencia /> : <Navigate to="/" />}
+            />
+            <Route
+              path="/notas"
+              element={isAuthenticated ? <Notas /> : <Navigate to="/" />}
             />
           </Routes>
         </main>

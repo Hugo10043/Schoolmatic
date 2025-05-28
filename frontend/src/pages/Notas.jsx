@@ -229,7 +229,7 @@ const Notas = () => {
                             />
                         </svg>
                         <h3 className="mt-4 text-xl font-medium text-gray-900">
-                            {filtros.tipo ? "No hay alumnos en esta clase" : "Selecciona una clase"}
+                            {filtros.tipo ? "No hay alumnos en esta clase" : "Selecciona los filtros para ver los alumnos"}
                         </h3>
                         <p className="mt-1 text-gray-500">
                             {filtros.tipo ? "Verifica los filtros seleccionados" : "Completa los filtros para ver los alumnos"}

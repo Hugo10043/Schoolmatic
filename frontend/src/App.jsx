@@ -10,6 +10,7 @@ import Profesores from './pages/Profesores';
 import Calendario from './pages/Calendario';
 import Asistencia from './pages/Asistencia';
 import Notas from './pages/Notas';
+import BoletinNotas from './pages/BoletinNotas';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -68,14 +69,22 @@ function App() {
                 >
                   {rol === "alumno" ? "Asistencias": rol === "profesor" ? "Faltas de asistencia" : "Asignación clases"}
                 </Link>
-
+                {rol != "alumno" && (
                 <Link
                   to="/notas"
                   className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
                 >
-                  {rol === "alumno" ? "Notas" : rol === "profesor" ? "Evaluaciones" : "No se"}
+                  {rol === "profesor" ? "Evaluaciones" : "No se"}
                 </Link>
-
+                )}
+                {rol != "profesor" && (
+                  <Link
+                    to="/boletin"
+                    className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
+                  >
+                    {rol === "alumno" ? "Notas" : "No se"}
+                  </Link>
+                )}
                 <Link
                   to="/calendario"
                   className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"
@@ -128,6 +137,10 @@ function App() {
             <Route
               path="/notas"
               element={isAuthenticated ? <Notas /> : <Navigate to="/" />}
+            />
+            <Route
+              path="/boletin"
+              element={isAuthenticated ? <BoletinNotas /> : <Navigate to="/" />}
             />
           </Routes>
         </main>

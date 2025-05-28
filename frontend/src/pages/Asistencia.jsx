@@ -181,9 +181,9 @@ const Asistencia = () => {
                                     <button
                                         onClick={() => setAsistenciasPendientes(prev => ({
                                             ...prev,
-                                            [alumno.id]: 'presente'
+                                            [alumno.id]: 'Presente'
                                         }))}
-                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'presente'
+                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'Presente'
                                             ? 'bg-green-500 text-white'
                                             : 'bg-gray-200'
                                             }`}
@@ -194,9 +194,9 @@ const Asistencia = () => {
                                     <button
                                         onClick={() => setAsistenciasPendientes(prev => ({
                                             ...prev,
-                                            [alumno.id]: 'ausente'
+                                            [alumno.id]: 'Ausente'
                                         }))}
-                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'ausente'
+                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'Ausente'
                                             ? 'bg-red-500 text-white'
                                             : 'bg-gray-200'
                                             }`}
@@ -206,9 +206,9 @@ const Asistencia = () => {
                                     <button
                                         onClick={() => setAsistenciasPendientes(prev => ({
                                             ...prev,
-                                            [alumno.id]: 'justificada'
+                                            [alumno.id]: 'Justificada'
                                         }))}
-                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'justificada'
+                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'Justificada'
                                             ? 'bg-yellow-500 text-white'
                                             : 'bg-gray-200'
                                             }`}
@@ -266,7 +266,7 @@ const Asistencia = () => {
                     <h2 className="text-3xl font-bold mb-6 text-gray-800">Mis Faltas de Asistencia</h2>
                     <div className="space-y-4">
                         {misAsistencias
-                            .filter(a => a.estado !== 'presente')
+                            .filter(a => a.estado !== 'Presente')
                             .map(asistencia => (
                                 <div key={`asistencia-${asistencia.id}-${asistencia.fecha}`} className="bg-white p-4 rounded-lg shadow-md border-l-4 border-red-500 hover:shadow-lg transition-shadow">
                                     <div className="flex justify-between items-center mb-2">
@@ -284,7 +284,7 @@ const Asistencia = () => {
                                             </span>
                                         </div>
                                     </div>
-                                    {asistencia.estado === 'ausente' && (
+                                    {asistencia.estado === 'Ausente' && (
 
                                         <div className="mt-3">
                                             <form onSubmit={(e) => {
@@ -324,7 +324,7 @@ const Asistencia = () => {
                                 </div>
                             ))}
 
-                        {misAsistencias.filter(a => a.estado !== 'presente').length === 0 && (
+                        {misAsistencias.filter(a => a.estado !== 'Presente').length === 0 && (
                             <div className="text-center py-6 text-gray-500">
                                 ¡Perfecto! No tienes faltas de asistencia.
                             </div>

@@ -98,6 +98,49 @@ switch ($metodo) {
                 $stmt->execute();
                 echo json_encode(["alumnos" => $stmt->get_result()->fetch_all(MYSQLI_ASSOC)]);
             }
+        } elseif ($datosToken['rol'] === 'alumno') {
+            // Obtener el id del alumno
+            $stmtAlumno = $conexion->prepare("SELECT id FROM alumnos WHERE usuario_id = ?");
+            $stmtAlumno->bind_param("i", $datosToken['sub']);
+            $stmtAlumno->execute();
+            $alumno = $stmtAlumno->get_result()->fetch_assoc();
+            
+            if (!$alumno) {
+                http_response_code(404);
+                echo json_encode(["error" => "Alumno no encontrado"]);
+                exit;
+            }
+            
+            $id_alumno = $alumno['id'];
+            
+            // Obtener todas las notas del alumno
+            $stmtNotas = $conexion->prepare("
+                SELECT n.trimestre, n.materia, n.nota, p.nombre AS profesor_nombre, p.apellidos AS profesor_apellidos 
+                FROM notas n
+                INNER JOIN profesores p ON n.id_profesor = p.id
+                WHERE n.id_alumno = ?
+                ORDER BY n.materia, n.trimestre
+            ");
+            $stmtNotas->bind_param("i", $id_alumno);
+            $stmtNotas->execute();
+            $result = $stmtNotas->get_result();
+            $notas = $result->fetch_all(MYSQLI_ASSOC);
+            
+            // Obtener información del alumno
+            $stmtInfo = $conexion->prepare("
+                SELECT nombre, apellidos, curso, tipo, clase 
+                FROM alumnos 
+                WHERE id = ?
+            ");
+            $stmtInfo->bind_param("i", $id_alumno);
+            $stmtInfo->execute();
+            $info = $stmtInfo->get_result()->fetch_assoc();
+            
+            // Devolvemos las notas y la información del alumno
+            echo json_encode([
+                "alumno" => $info,
+                "notas" => $notas
+            ]);
         }
         break;
 

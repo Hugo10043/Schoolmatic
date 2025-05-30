@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { FaUserGraduate, FaSearch, FaFilter, FaTrash, FaEdit, FaSave, FaTimes, FaPlus, FaPhone, FaIdCard, FaGraduationCap, FaSchool, FaUser } from "react-icons/fa";
 
 function Alumnos() {
 
@@ -15,6 +16,7 @@ function Alumnos() {
     const [edicion, setEdicion] = useState(false);
 
     const [formData, setFormData] = useState({});
+    const [mostrarFormulario, setMostrarFormulario] = useState(false);
 
     const [nuevoAlumno, setNuevoAlumno] = useState({
         nombre: "",
@@ -244,85 +246,22 @@ function Alumnos() {
     if (error) return <p className="text-center text-red-500">{error}</p>;
 
     return (
-        <div className="p-6 max-w-7xl mx-auto">
-            {usuarioRol == 'admin' && (
-                <h2 className="text-4xl font-bold mb-8 text-green-800 text-center">Gestión de Alumnos</h2>
-            )}
-
-            {usuarioRol == 'admin' && (
-                <>
-                    {/* Sección de filtros solo para admin */}
-                    <div className="bg-green-100 rounded-2xl shadow-md p-6 mb-10 max-w-5xl mx-auto">
-                        <h3 className="text-2xl font-bold text-green-800 mb-6 text-center">Buscar Alumnos</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-                            <input
-                                type="text"
-                                placeholder="Nombre"
-                                value={filtros.nombre}
-                                onChange={(e) => {
-                                    setFiltros({ ...filtros, nombre: e.target.value });
-                                    setPaginaActual(1);
-                                }}
-                                className="p-3 rounded-lg border border-green-300 focus:outline-none focus:ring-2 focus:ring-green-500"
-                            />
-                            <input
-                                type="text"
-                                placeholder="Apellidos"
-                                value={filtros.apellidos}
-                                onChange={(e) => {
-                                    setFiltros({ ...filtros, apellidos: e.target.value });
-                                    setPaginaActual(1);
-                                }}
-                                className="p-3 rounded-lg border border-green-300 focus:outline-none focus:ring-2 focus:ring-green-500"
-                            />
-                            <select
-                                value={filtros.tipo}
-                                onChange={(e) => {
-                                    const tipo = e.target.value;
-                                    const cursoDisponible = {
-                                        Primaria: ["1º", "2º", "3º", "4º", "5º", "6º"],
-                                        ESO: ["1º", "2º", "3º", "4º"],
-                                        Bachillerato: ["1º", "2º"],
-                                    };
-                                    setFiltros({ ...filtros, tipo, curso: "" });
-                                    setCursosDisponibles(cursoDisponible[tipo] || []);
-                                    setPaginaActual(1);
-                                }}
-                                className="p-3 rounded-lg border border-green-300 focus:outline-none focus:ring-2 focus:ring-green-500"
+        <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+            {usuarioRol === "admin" && (
+                <div className="max-w-7xl mx-auto">
+                    <div className="flex flex-col md:flex-row justify-between items-center mb-8">
+                        <h1 className="text-3xl md:text-4xl font-bold text-indigo-800 flex items-center">
+                            <FaUserGraduate className="mr-3" />
+                            Gestión de Alumnos
+                        </h1>
+                        <div className="flex space-x-3 mt-4 md:mt-0">
+                            <button
+                                onClick={() => setMostrarFormulario(!mostrarFormulario)}
+                                className="flex items-center bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-lg transition duration-200"
                             >
-                                <option value="">Tipo</option>
-                                <option value="Primaria">Primaria</option>
-                                <option value="ESO">ESO</option>
-                                <option value="Bachillerato">Bachillerato</option>
-                            </select>
-                            <select
-                                value={filtros.curso}
-                                onChange={(e) => {
-                                    setFiltros({ ...filtros, curso: e.target.value });
-                                    setPaginaActual(1);
-                                }}
-                                disabled={!filtros.tipo}
-                                className="p-3 rounded-lg border border-green-300 focus:outline-none focus:ring-2 focus:ring-green-500"
-                            >
-                                <option value="">Curso</option>
-                                {cursosDisponibles.map((curso) => (
-                                    <option key={curso} value={curso}>{curso}</option>
-                                ))}
-                            </select>
-                            <select
-                                value={filtros.clase}
-                                onChange={(e) => {
-                                    setFiltros({ ...filtros, clase: e.target.value });
-                                    setPaginaActual(1);
-                                }}
-                                className="p-3 rounded-lg border border-green-300 focus:outline-none focus:ring-2 focus:ring-green-500"
-                            >
-                                <option value="">Clase</option>
-                                {["A", "B", "C", "D"].map((clase) => (
-                                    <option key={clase} value={clase}>{clase}</option>
-                                ))}
-                            </select>
-
+                                <FaPlus className="mr-2" />
+                                {mostrarFormulario ? "Cerrar Formulario" : "Nuevo Alumno"}
+                            </button>
                             <button
                                 onClick={() => {
                                     setFiltros({
@@ -334,348 +273,579 @@ function Alumnos() {
                                     });
                                     setPaginaActual(1);
                                 }}
-                                className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold rounded-lg p-3 transition duration-200"
+                                className="flex items-center bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-4 rounded-lg transition duration-200"
                             >
-                                Borrar filtros
+                                <FaTrash className="mr-2" />
+                                Limpiar Filtros
                             </button>
                         </div>
                     </div>
 
-                    {/* Listado de alumnos solo para admin */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                        {alumnosFiltrados.length > 0 ? (
-                            alumnosFiltrados.map((alumno) => (
+                    {/* Sección de filtros */}
+                    <div className="bg-white rounded-xl shadow-md p-6 mb-8">
+                        <div className="flex items-center mb-4">
+                            <FaFilter className="text-indigo-600 mr-2 text-xl" />
+                            <h3 className="text-xl font-semibold text-gray-800">Filtrar Alumnos</h3>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    placeholder="Nombre"
+                                    value={filtros.nombre}
+                                    onChange={(e) => {
+                                        setFiltros({ ...filtros, nombre: e.target.value });
+                                        setPaginaActual(1);
+                                    }}
+                                    className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            </div>
+
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    placeholder="Apellidos"
+                                    value={filtros.apellidos}
+                                    onChange={(e) => {
+                                        setFiltros({ ...filtros, apellidos: e.target.value });
+                                        setPaginaActual(1);
+                                    }}
+                                    className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            </div>
+
+                            <div className="relative">
+                                <select
+                                    value={filtros.tipo}
+                                    onChange={(e) => {
+                                        const tipo = e.target.value;
+                                        const cursoDisponible = {
+                                            Primaria: ["1º", "2º", "3º", "4º", "5º", "6º"],
+                                            ESO: ["1º", "2º", "3º", "4º"],
+                                            Bachillerato: ["1º", "2º"],
+                                        };
+                                        setFiltros({ ...filtros, tipo, curso: "" });
+                                        setCursosDisponibles(cursoDisponible[tipo] || []);
+                                        setPaginaActual(1);
+                                    }}
+                                    className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none"
+                                >
+                                    <option value="">Tipo de estudio</option>
+                                    <option value="Primaria">Primaria</option>
+                                    <option value="ESO">ESO</option>
+                                    <option value="Bachillerato">Bachillerato</option>
+                                </select>
+                                <FaGraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            </div>
+
+                            <div className="relative">
+                                <select
+                                    value={filtros.curso}
+                                    onChange={(e) => {
+                                        setFiltros({ ...filtros, curso: e.target.value });
+                                        setPaginaActual(1);
+                                    }}
+                                    disabled={!filtros.tipo}
+                                    className={`w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none ${!filtros.tipo ? 'bg-gray-100' : ''}`}
+                                >
+                                    <option value="">Curso</option>
+                                    {cursosDisponibles.map((curso) => (
+                                        <option key={curso} value={curso}>
+                                            {curso}
+                                        </option>
+                                    ))}
+                                </select>
+                                <FaSchool className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            </div>
+
+                            <div className="relative">
+                                <select
+                                    value={filtros.clase}
+                                    onChange={(e) => {
+                                        setFiltros({ ...filtros, clase: e.target.value });
+                                        setPaginaActual(1);
+                                    }}
+                                    className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none"
+                                >
+                                    <option value="">Clase</option>
+                                    {["A", "B", "C", "D"].map((clase) => (
+                                        <option key={clase} value={clase}>
+                                            {clase}
+                                        </option>
+                                    ))}
+                                </select>
+                                <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Listado de alumnos */}
+                    {alumnosFiltrados.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                            {alumnosFiltrados.map((alumno) => (
                                 <div
                                     key={alumno.id}
-                                    className="bg-white rounded-2xl shadow-lg p-5 hover:shadow-xl transition"
+                                    className="bg-white rounded-xl shadow-lg overflow-hidden transition-transform duration-300 hover:shadow-xl hover:-translate-y-1"
                                 >
-                                    <img
-                                        src={`http://localhost/Schoolmatic/backend/uploads/${alumno.foto}`}
-                                        alt={alumno.nombre}
-                                        className="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-4 border-green-300"
-                                    />
-                                    <h3 className="text-xl font-semibold text-center text-green-800">
-                                        {alumno.nombre} {alumno.apellidos}
-                                    </h3>
-                                    <p className="text-center text-gray-600">
-                                        {alumno.curso} {alumno.tipo} - Clase {alumno.clase}
-                                    </p>
-                                    <p className="text-center text-gray-500 mt-2">📞 {alumno.telefono}</p>
-                                    <p className="text-center text-gray-400">DNI: {alumno.dni}</p>
-                                </div>
-                            ))
-                        ) : (
-                            <div className="col-span-full text-center p-8 bg-gray-50 rounded-lg">
-                                <div className="inline-block">
-                                    <svg
-                                        className="w-16 h-16 mx-auto text-gray-400"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                        />
-                                    </svg>
-                                    <h3 className="mt-4 text-xl font-medium text-gray-900">
-                                        No se encontraron alumnos
-                                    </h3>
-                                    <p className="mt-1 text-gray-500">
-                                        {Object.values(filtros).some(Boolean)
-                                            ? "Prueba ajustando los filtros"
-                                            : "No hay alumnos registrados"}
-                                    </p>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                                    <div className="p-6">
+                                        <div className="flex items-center mb-4">
+                                            <div className="relative">
+                                                <img
+                                                    src={`http://localhost/Schoolmatic/backend/uploads/${alumno.foto}`}
+                                                    alt={alumno.nombre}
+                                                    className="w-16 h-16 rounded-full object-cover border-4 border-indigo-100"
+                                                />
+                                                <div className="absolute bottom-0 right-0 w-5 h-5 bg-green-500 rounded-full border-2 border-white"></div>
+                                            </div>
+                                            <div className="ml-4">
+                                                <h3 className="text-lg font-bold text-gray-900">
+                                                    {alumno.nombre} {alumno.apellidos}
+                                                </h3>
+                                                <p className="text-sm text-indigo-600 font-medium">
+                                                    {alumno.curso} {alumno.tipo} - Clase {alumno.clase}
+                                                </p>
+                                            </div>
+                                        </div>
 
-                    {/* Paginación solo para admin */}
-                    {paginacion.paginas > 1 && (
-                        <div className="flex justify-center mt-6">
-                            <button
-                                onClick={() => cambiarPagina(paginaActual - 1)}
-                                disabled={paginaActual === 1}
-                                className="bg-green-600 text-white py-2 px-4 rounded-lg mx-2 disabled:opacity-50"
-                            >
-                                Anterior
-                            </button>
-
-                            {Array.from({ length: paginacion.paginas }, (_, i) => i + 1).map((numPagina) => (
-                                <button
-                                    key={numPagina}
-                                    onClick={() => cambiarPagina(numPagina)}
-                                    className={`py-2 px-4 mx-1 rounded-lg ${paginaActual === numPagina
-                                        ? "bg-green-600 text-white"
-                                        : "bg-white text-green-600 border border-green-300"
-                                        }`}
-                                >
-                                    {numPagina}
-                                </button>
+                                        <div className="space-y-2">
+                                            <div className="flex items-center">
+                                                <FaPhone className="text-gray-500 mr-2" />
+                                                <span className="text-gray-700">{alumno.telefono}</span>
+                                            </div>
+                                            <div className="flex items-center">
+                                                <FaIdCard className="text-gray-500 mr-2" />
+                                                <span className="text-gray-700">{alumno.dni}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="bg-gray-50 px-6 py-3 flex justify-end">
+                                        <button className="text-indigo-600 hover:text-indigo-800 font-medium flex items-center">
+                                            <FaEdit className="mr-1" /> Editar
+                                        </button>
+                                    </div>
+                                </div>
                             ))}
-
-                            <button
-                                onClick={() => cambiarPagina(paginaActual + 1)}
-                                disabled={paginaActual === paginacion.paginas}
-                                className="bg-green-600 text-white py-2 px-4 rounded-lg mx-2 disabled:opacity-50"
-                            >
-                                Siguiente
-                            </button>
+                        </div>
+                    ) : (
+                        <div className="bg-white rounded-xl shadow-sm p-12 text-center mb-8">
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-100 mb-4">
+                                <FaUserGraduate className="text-indigo-600 text-2xl" />
+                            </div>
+                            <h3 className="text-xl font-medium text-gray-900 mb-2">
+                                No se encontraron alumnos
+                            </h3>
+                            <p className="text-gray-500">
+                                {Object.values(filtros).some(Boolean)
+                                    ? "Prueba ajustando los filtros de búsqueda"
+                                    : "Actualmente no hay alumnos registrados en el sistema"}
+                            </p>
                         </div>
                     )}
-                </>
-            )}
 
-            {usuarioRol === 'alumno' && (
-                <div className="bg-white rounded-2xl shadow-lg p-8 max-w-4xl mx-auto">
-                    <h2 className="text-3xl font-bold text-green-800 text-center mb-6">Mis Datos</h2>
+                    {/* Paginación */}
+                    {paginacion.paginas > 1 && (
+                        <div className="flex flex-col sm:flex-row items-center justify-between bg-white rounded-xl shadow-sm p-4 mb-8">
+                            <p className="text-gray-600 mb-2 sm:mb-0">
+                                Mostrando <span className="font-medium">{(paginaActual - 1) * alumnosPorPagina + 1}</span> -{" "}
+                                <span className="font-medium">
+                                    {Math.min(paginaActual * alumnosPorPagina, paginacion.total)}
+                                </span>{" "}
+                                de <span className="font-medium">{paginacion.total}</span> alumnos
+                            </p>
+                            <div className="flex space-x-1">
+                                <button
+                                    onClick={() => cambiarPagina(paginaActual - 1)}
+                                    disabled={paginaActual === 1}
+                                    className={`flex items-center px-3 py-1 rounded-lg ${paginaActual === 1 ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100"}`}
+                                >
+                                    Anterior
+                                </button>
 
-                    <form onSubmit={handleUpdate} className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* Campos editables */}
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Nombre</label>
-                                <input
-                                    type="text"
-                                    value={formData.nombre || ''}
-                                    onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled={!edicion}
-                                />
+                                {Array.from({ length: Math.min(5, paginacion.paginas) }, (_, i) => {
+                                    let pageNum;
+                                    if (paginaActual <= 3) {
+                                        pageNum = i + 1;
+                                    } else if (paginaActual >= paginacion.paginas - 2) {
+                                        pageNum = paginacion.paginas - 4 + i;
+                                    } else {
+                                        pageNum = paginaActual - 2 + i;
+                                    }
+
+                                    return (
+                                        <button
+                                            key={pageNum}
+                                            onClick={() => cambiarPagina(pageNum)}
+                                            className={`w-10 h-10 flex items-center justify-center rounded-lg ${paginaActual === pageNum ? "bg-indigo-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"}`}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    );
+                                })}
+
+                                <button
+                                    onClick={() => cambiarPagina(paginaActual + 1)}
+                                    disabled={paginaActual === paginacion.paginas}
+                                    className={`flex items-center px-3 py-1 rounded-lg ${paginaActual === paginacion.paginas ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100"}`}
+                                >
+                                    Siguiente
+                                </button>
                             </div>
+                        </div>
+                    )}
 
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Apellidos</label>
-                                <input
-                                    type="text"
-                                    value={formData.apellidos || ''}
-                                    onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled={!edicion}
-                                />
+                    {/* Formulario para agregar nuevo alumno */}
+                    {mostrarFormulario && (
+                        <div className="bg-white rounded-xl shadow-md p-6 mb-8 transition-all duration-300">
+                            <div className="flex items-center mb-6">
+                                <FaPlus className="text-indigo-600 mr-2 text-xl" />
+                                <h3 className="text-xl font-semibold text-gray-800">Agregar Nuevo Alumno</h3>
                             </div>
+                            <form onSubmit={handleAgregarAlumno} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Nombre
+                                    </label>
+                                    <input
+                                        name="nombre"
+                                        type="text"
+                                        value={nuevoAlumno.nombre}
+                                        onChange={handleInputChange}
+                                        placeholder="Nombre del alumno"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
 
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Teléfono</label>
-                                <input
-                                    type="tel"
-                                    value={formData.telefono || ''}
-                                    onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled={!edicion}
-                                />
-                            </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Apellidos
+                                    </label>
+                                    <input
+                                        name="apellidos"
+                                        type="text"
+                                        value={nuevoAlumno.apellidos}
+                                        onChange={handleInputChange}
+                                        placeholder="Apellidos del alumno"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
 
-                            {/* Campos no editables */}
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">DNI</label>
-                                <input
-                                    type="text"
-                                    value={formData.dni || ''}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled
-                                />
-                            </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Teléfono
+                                    </label>
+                                    <input
+                                        name="telefono"
+                                        type="tel"
+                                        value={nuevoAlumno.telefono}
+                                        onChange={handleInputChange}
+                                        placeholder="Teléfono de contacto"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
 
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Curso</label>
-                                <input
-                                    type="text"
-                                    value={formData.curso || ''}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled
-                                />
-                            </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        DNI
+                                    </label>
+                                    <input
+                                        name="dni"
+                                        type="text"
+                                        value={nuevoAlumno.dni}
+                                        onChange={handleInputChange}
+                                        placeholder="Documento de identidad"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
 
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Tipo</label>
-                                <input
-                                    type="text"
-                                    value={formData.tipo || ''}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled
-                                />
-                            </div>
-
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Clase</label>
-                                <input
-                                    type="text"
-                                    value={formData.clase || ''}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled
-                                />
-                            </div>
-
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Foto</label>
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={(e) => setImagenSeleccionada(e.target.files[0])}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled={!edicion}
-                                />
-                            </div>
-
-                            {/* Botón de Guardar (solo en modo edición) */}
-                            {edicion && (
-                                <div className="md:col-span-2 flex justify-around mt-6">
-                                    <button
-                                        type="submit"
-                                        className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700"
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Tipo de estudio
+                                    </label>
+                                    <select
+                                        name="tipo"
+                                        value={nuevoAlumno.tipo}
+                                        onChange={(e) => {
+                                            const tipo = e.target.value;
+                                            setNuevoAlumno({ ...nuevoAlumno, tipo, curso: "" });
+                                            const cursosPorTipo = {
+                                                Primaria: ["1º", "2º", "3º", "4º", "5º", "6º"],
+                                                ESO: ["1º", "2º", "3º", "4º"],
+                                                Bachillerato: ["1º", "2º"],
+                                            };
+                                            setCursosDisponibles(cursosPorTipo[tipo] || []);
+                                        }}
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                     >
-                                        Guardar Cambios
-                                    </button>
+                                        <option value="">Selecciona tipo</option>
+                                        <option value="Primaria">Primaria</option>
+                                        <option value="ESO">ESO</option>
+                                        <option value="Bachillerato">Bachillerato</option>
+                                    </select>
+                                </div>
 
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Curso
+                                    </label>
+                                    <select
+                                        name="curso"
+                                        value={nuevoAlumno.curso}
+                                        onChange={handleInputChange}
+                                        disabled={!nuevoAlumno.tipo}
+                                        required
+                                        className={`w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!nuevoAlumno.tipo ? 'bg-gray-100' : ''}`}
+                                    >
+                                        <option value="">Selecciona curso</option>
+                                        {cursosDisponibles.map((curso) => (
+                                            <option key={curso} value={curso}>
+                                                {curso}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Clase
+                                    </label>
+                                    <select
+                                        name="clase"
+                                        value={nuevoAlumno.clase}
+                                        onChange={handleInputChange}
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    >
+                                        <option value="">Selecciona clase</option>
+                                        {["A", "B", "C", "D"].map((clase) => (
+                                            <option key={clase} value={clase}>
+                                                {clase}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Foto del alumno
+                                    </label>
+                                    <div className="flex items-center">
+                                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                                <FaUser className="w-8 h-8 mb-2 text-gray-400" />
+                                                <p className="text-sm text-gray-500">
+                                                    <span className="font-semibold">Haz clic para subir</span> o arrastra una imagen
+                                                </p>
+                                            </div>
+                                            <input
+                                                id="inputFoto"
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={handleFileChange}
+                                                className="hidden"
+                                            />
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div className="md:col-span-2 flex justify-end space-x-3 pt-4">
                                     <button
                                         type="button"
-                                        onClick={() => setEdicion(false)}
-                                        className="bg-gray-300 px-6 py-2 rounded-lg mr-4"
+                                        onClick={() => setMostrarFormulario(false)}
+                                        className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
                                     >
-                                        Cancelar Edición
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                    >
+                                        <FaSave className="mr-2" /> Guardar Alumno
                                     </button>
                                 </div>
-                            )}
-                        </div>
-                    </form>
-                    {!edicion && (
-                        <div className="text-center mt-6">
-                            <button
-                                type="button"
-                                onClick={() => setEdicion(true)}
-                                className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700"
-                            >
-                                Editar Datos
-                            </button>
+                            </form>
                         </div>
                     )}
                 </div>
             )}
 
-            {usuarioRol == 'admin' && (
-                <div className="bg-green-100 rounded-2xl shadow-md p-8 mt-10 max-w-4xl mx-auto">
-                    <h2 className="text-3xl font-bold text-green-800 text-center mb-8">Agregar Nuevo Alumno</h2>
-                    <form onSubmit={handleAgregarAlumno} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {[
-                            { id: "nombre", label: "Nombre" },
-                            { id: "apellidos", label: "Apellidos" },
-                            { id: "telefono", label: "Teléfono", type: "tel" },
-                            { id: "dni", label: "DNI" },
-                        ].map(({ id, label, type }) => (
-                            <div key={id} className="flex flex-col">
-                                <label htmlFor={id} className="text-sm font-medium text-green-700 mb-1">
-                                    {label}
-                                </label>
-                                <input
-                                    id={id}
-                                    name={id}
-                                    type={type || "text"}
-                                    value={nuevoAlumno[id]}
-                                    onChange={handleInputChange}
-                                    placeholder={label}
-                                    required={id !== "foto"}
-                                    className="p-3 border border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-                                />
+            {usuarioRol === "alumno" && (
+                <div className="max-w-4xl mx-auto">
+                    <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-6 text-white">
+                            <div className="flex flex-col md:flex-row items-center">
+                                <div className="relative mb-4 md:mb-0">
+                                    <img
+                                        src={`http://localhost/Schoolmatic/backend/uploads/${formData.foto}`}
+                                        alt={`${formData.nombre} ${formData.apellidos}`}
+                                        className="w-24 h-24 rounded-full object-cover border-4 border-white"
+                                    />
+                                    <div className="absolute bottom-0 right-0 w-6 h-6 bg-green-500 rounded-full border-2 border-white"></div>
+                                </div>
+                                <div className="md:ml-6 text-center md:text-left">
+                                    <h1 className="text-2xl font-bold">
+                                        {formData.nombre} {formData.apellidos}
+                                    </h1>
+                                    <div className="flex flex-wrap justify-center md:justify-start mt-2">
+                                        <span className="bg-indigo-800 bg-opacity-50 px-3 py-1 rounded-full text-sm mr-2 mb-2 flex items-center">
+                                            <FaGraduationCap className="mr-1" /> {formData.curso} {formData.tipo}
+                                        </span>
+                                        <span className="bg-indigo-800 bg-opacity-50 px-3 py-1 rounded-full text-sm mr-2 mb-2 flex items-center">
+                                            <FaSchool className="mr-1" /> Clase {formData.clase}
+                                        </span>
+                                        <span className="bg-indigo-800 bg-opacity-50 px-3 py-1 rounded-full text-sm mr-2 mb-2 flex items-center">
+                                            <FaIdCard className="mr-1" /> {formData.dni}
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
-                        ))}
-
-                        <div className="flex flex-col">
-                            <label htmlFor="tipo" className="text-sm font-medium text-green-700 mb-1">
-                                Tipo
-                            </label>
-                            <select
-                                id="tipo"
-                                name="tipo"
-                                value={nuevoAlumno.tipo}
-                                onChange={(e) => {
-                                    const tipo = e.target.value;
-                                    setNuevoAlumno({ ...nuevoAlumno, tipo, curso: "" });
-                                    const cursosPorTipo = {
-                                        Primaria: ["1º", "2º", "3º", "4º", "5º", "6º"],
-                                        ESO: ["1º", "2º", "3º", "4º"],
-                                        Bachillerato: ["1º", "2º"],
-                                    };
-                                    setCursosDisponibles(cursosPorTipo[tipo] || []);
-                                }}
-                                required
-                                className="p-3 border border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-                            >
-                                <option value="">Selecciona tipo</option>
-                                <option value="Primaria">Primaria</option>
-                                <option value="ESO">ESO</option>
-                                <option value="Bachillerato">Bachillerato</option>
-                            </select>
                         </div>
 
-                        <div className="flex flex-col">
-                            <label htmlFor="curso" className="text-sm font-medium text-green-700 mb-1">
-                                Curso
-                            </label>
-                            <select
-                                id="curso"
-                                name="curso"
-                                value={nuevoAlumno.curso}
-                                onChange={handleInputChange}
-                                disabled={!nuevoAlumno.tipo}
-                                required
-                                className="p-3 border border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-                            >
-                                <option value="">Selecciona curso</option>
-                                {cursosDisponibles.map((curso) => (
-                                    <option key={curso} value={curso}>
-                                        {curso}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        <div className="p-6">
+                            <form onSubmit={handleUpdate} className="space-y-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Nombre
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.nombre || ""}
+                                            onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            disabled={!edicion}
+                                        />
+                                    </div>
 
-                        <div className="flex flex-col">
-                            <label htmlFor="clase" className="text-sm font-medium text-green-700 mb-1">
-                                Clase
-                            </label>
-                            <select
-                                id="clase"
-                                name="clase"
-                                value={nuevoAlumno.clase}
-                                onChange={handleInputChange}
-                                required
-                                className="p-3 border border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-                            >
-                                <option value="">Selecciona clase</option>
-                                {["A", "B", "C", "D"].map((clase) => (
-                                    <option key={clase} value={clase}>
-                                        {clase}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Apellidos
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.apellidos || ""}
+                                            onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            disabled={!edicion}
+                                        />
+                                    </div>
 
-                        <div className="flex flex-col">
-                            <label className="text-sm font-medium text-green-700 mb-1">
-                                Foto del alumno
-                            </label>
-                            <input
-                                id="inputFoto"
-                                type="file"
-                                accept="image/*"
-                                onChange={handleFileChange}
-                                className="p-3 border border-green-300 rounded-lg"
-                            />
-                        </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Teléfono
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                type="tel"
+                                                value={formData.telefono || ""}
+                                                onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                disabled={!edicion}
+                                            />
+                                            <FaPhone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                        </div>
+                                    </div>
 
-                        <div className="md:col-span-2">
-                            <button
-                                type="submit"
-                                className="w-full bg-green-600 text-white text-lg font-bold py-3 rounded-lg hover:bg-green-700 transition duration-300"
-                            >
-                                Agregar Alumno
-                            </button>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Foto de perfil
+                                        </label>
+                                        <div className="flex items-center">
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={(e) => setImagenSeleccionada(e.target.files[0])}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                disabled={!edicion}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            DNI
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.dni || ""}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
+                                            disabled
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Curso
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.curso || ""}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
+                                            disabled
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Tipo
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.tipo || ""}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
+                                            disabled
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Clase
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.clase || ""}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
+                                            disabled
+                                        />
+                                    </div>
+                                </div>
+
+                                {edicion ? (
+                                    <div className="flex justify-end space-x-3 pt-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setEdicion(false)}
+                                            className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                                        >
+                                            Cancelar
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                        >
+                                            <FaSave className="mr-2" /> Guardar Cambios
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex justify-end pt-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setEdicion(true)}
+                                            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                        >
+                                            <FaEdit className="mr-2" /> Editar Datos
+                                        </button>
+                                    </div>
+                                )}
+                            </form>
                         </div>
-                    </form>
+                    </div>
                 </div>
             )}
         </div>

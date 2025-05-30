@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { FaUserTie, FaSearch, FaFilter, FaTrash, FaEdit, FaSave, FaTimes, FaPlus, FaBook, FaIdCard, FaChalkboardTeacher, FaUserGraduate } from "react-icons/fa";
 
 function Profesores() {
     const [profesoresFiltrados, setProfesoresFiltrados] = useState([]);
@@ -10,6 +11,7 @@ function Profesores() {
     const [usuarioRol] = useState(localStorage.getItem("rol"));
     const [edicion, setEdicion] = useState(false);
     const [formData, setFormData] = useState({});
+    const [mostrarFormulario, setMostrarFormulario] = useState(false);
 
     const [nuevoProfesor, setNuevoProfesor] = useState({
         nombre: "",
@@ -187,6 +189,7 @@ function Profesores() {
             });
             setImagenSeleccionada(null);
             document.getElementById('inputFotoProfesor').value = '';
+            setMostrarFormulario(false);
 
         } catch (err) {
             alert(err.message);
@@ -195,272 +198,450 @@ function Profesores() {
 
     const cambiarPagina = (nuevaPagina) => setPaginaActual(nuevaPagina);
 
-    if (cargando) return <p className="text-center mt-4">Cargando...</p>;
-    if (error) return <p className="text-center text-red-500">{error}</p>;
+    if (cargando) return (
+        <div className="min-h-screen flex items-center justify-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-indigo-600"></div>
+        </div>
+    );
+
+    if (error) return (
+        <div className="min-h-screen flex items-center justify-center">
+            <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 max-w-md">
+                <p className="font-bold">Error</p>
+                <p>{error}</p>
+            </div>
+        </div>
+    );
 
     return (
-        <div className="p-6 max-w-7xl mx-auto">
+        <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
             {usuarioRol === 'admin' && (
-                <>
-                    <h2 className="text-4xl font-bold mb-8 text-green-800 text-center">Gestión de Profesores</h2>
-
-                    {/* Filtros */}
-                    <div className="bg-green-100 rounded-2xl shadow-md p-6 mb-10 max-w-5xl mx-auto">
-                        <h3 className="text-2xl font-bold text-green-800 mb-6 text-center">Buscar Profesores</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <input
-                                type="text"
-                                placeholder="Nombre"
-                                value={filtros.nombre}
-                                onChange={(e) => {
-                                    setFiltros({ ...filtros, nombre: e.target.value });
-                                    setPaginaActual(1);
-                                }}
-                                className="p-3 rounded-lg border border-green-300 focus:outline-none focus:ring-2 focus:ring-green-500"
-                            />
-                            <input
-                                type="text"
-                                placeholder="Apellidos"
-                                value={filtros.apellidos}
-                                onChange={(e) => {
-                                    setFiltros({ ...filtros, apellidos: e.target.value });
-                                    setPaginaActual(1);
-                                }}
-                                className="p-3 rounded-lg border border-green-300 focus:outline-none focus:ring-2 focus:ring-green-500"
-                            />
-                            <input
-                                type="text"
-                                placeholder="Materia"
-                                value={filtros.materia}
-                                onChange={(e) => {
-                                    setFiltros({ ...filtros, materia: e.target.value });
-                                    setPaginaActual(1);
-                                }}
-                                className="p-3 rounded-lg border border-green-300 focus:outline-none focus:ring-2 focus:ring-green-500"
-                            />
-                        </div>
-                        <div className="text-center mt-4">
+                <div className="max-w-7xl mx-auto">
+                    <div className="flex flex-col md:flex-row justify-between items-center mb-8">
+                        <h1 className="text-3xl md:text-4xl font-bold text-indigo-800 flex items-center">
+                            <FaChalkboardTeacher className="mr-3" />
+                            Gestión de Profesores
+                        </h1>
+                        <div className="flex space-x-3 mt-4 md:mt-0">
+                            <button
+                                onClick={() => setMostrarFormulario(!mostrarFormulario)}
+                                className="flex items-center bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-lg transition duration-200"
+                            >
+                                <FaPlus className="mr-2" />
+                                {mostrarFormulario ? "Cerrar Formulario" : "Nuevo Profesor"}
+                            </button>
                             <button
                                 onClick={() => {
                                     setFiltros({ nombre: "", apellidos: "", materia: "" });
                                     setPaginaActual(1);
                                 }}
-                                className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold rounded-lg p-3 transition duration-200"
+                                className="flex items-center bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-4 rounded-lg transition duration-200"
                             >
-                                Borrar filtros
+                                <FaTrash className="mr-2" />
+                                Limpiar Filtros
                             </button>
+                        </div>
+                    </div>
+
+                    {/* Sección de filtros */}
+                    <div className="bg-white rounded-xl shadow-md p-6 mb-8">
+                        <div className="flex items-center mb-4">
+                            <FaFilter className="text-indigo-600 mr-2 text-xl" />
+                            <h3 className="text-xl font-semibold text-gray-800">Filtrar Profesores</h3>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    placeholder="Nombre"
+                                    value={filtros.nombre}
+                                    onChange={(e) => {
+                                        setFiltros({ ...filtros, nombre: e.target.value });
+                                        setPaginaActual(1);
+                                    }}
+                                    className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                <FaUserGraduate className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            </div>
+
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    placeholder="Apellidos"
+                                    value={filtros.apellidos}
+                                    onChange={(e) => {
+                                        setFiltros({ ...filtros, apellidos: e.target.value });
+                                        setPaginaActual(1);
+                                    }}
+                                    className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                <FaUserGraduate className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            </div>
+
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    placeholder="Materia"
+                                    value={filtros.materia}
+                                    onChange={(e) => {
+                                        setFiltros({ ...filtros, materia: e.target.value });
+                                        setPaginaActual(1);
+                                    }}
+                                    className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                <FaBook className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            </div>
                         </div>
                     </div>
 
                     {/* Listado de profesores */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                        {profesoresFiltrados.length > 0 ? (
-                            profesoresFiltrados.map((prof) => (
-                                <div key={prof.id} className="bg-white rounded-2xl shadow-lg p-5 hover:shadow-xl transition">
-                                    <img
-                                        src={`http://localhost/Schoolmatic/backend/uploads/${prof.foto}`}
-                                        alt={prof.nombre}
-                                        className="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-4 border-green-300"
-                                    />
-                                    <h3 className="text-xl font-semibold text-center text-green-800">
-                                        {prof.nombre} {prof.apellidos}
-                                    </h3>
-                                    <p className="text-center text-gray-600">{prof.materia}</p>
-                                    <p className="text-center text-gray-400">DNI: {prof.dni}</p>
+                    {profesoresFiltrados.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                            {profesoresFiltrados.map((prof) => (
+                                <div
+                                    key={prof.id}
+                                    className="bg-white rounded-xl shadow-lg overflow-hidden transition-transform duration-300 hover:shadow-xl hover:-translate-y-1"
+                                >
+                                    <div className="p-6">
+                                        <div className="flex items-center mb-4">
+                                            <div className="relative">
+                                                <img
+                                                    src={`http://localhost/Schoolmatic/backend/uploads/${prof.foto}`}
+                                                    alt={prof.nombre}
+                                                    className="w-16 h-16 rounded-full object-cover border-4 border-indigo-100"
+                                                />
+                                                <div className="absolute bottom-0 right-0 w-5 h-5 bg-green-500 rounded-full border-2 border-white"></div>
+                                            </div>
+                                            <div className="ml-4">
+                                                <h3 className="text-lg font-bold text-gray-900">
+                                                    {prof.nombre} {prof.apellidos}
+                                                </h3>
+                                                <p className="text-sm text-indigo-600 font-medium">
+                                                    {prof.materia}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <div className="flex items-center">
+                                                <FaIdCard className="text-gray-500 mr-2" />
+                                                <span className="text-gray-700">{prof.dni}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="bg-gray-50 px-6 py-3 flex justify-end">
+                                        <button className="text-indigo-600 hover:text-indigo-800 font-medium flex items-center">
+                                            <FaEdit className="mr-1" /> Editar
+                                        </button>
+                                    </div>
                                 </div>
-                            ))
-                        ) : (
-                            <div className="col-span-full text-center p-8 bg-gray-50 rounded-lg">
-                                <div className="inline-block">
-                                    <svg
-                                        className="w-16 h-16 mx-auto text-gray-400"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                        />
-                                    </svg>
-                                    <h3 className="mt-4 text-xl font-medium text-gray-900">
-                                        No se encontraron profesores
-                                    </h3>
-                                    <p className="mt-1 text-gray-500">
-                                        {Object.values(filtros).some(Boolean)
-                                            ? "Prueba ajustando los filtros"
-                                            : "No hay profesores registrados"}
-                                    </p>
-                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="bg-white rounded-xl shadow-sm p-12 text-center mb-8">
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-100 mb-4">
+                                <FaUserTie className="text-indigo-600 text-2xl" />
                             </div>
-                        )}
-                    </div>
+                            <h3 className="text-xl font-medium text-gray-900 mb-2">
+                                No se encontraron profesores
+                            </h3>
+                            <p className="text-gray-500">
+                                {Object.values(filtros).some(Boolean)
+                                    ? "Prueba ajustando los filtros de búsqueda"
+                                    : "Actualmente no hay profesores registrados en el sistema"}
+                            </p>
+                        </div>
+                    )}
 
                     {/* Paginación */}
                     {paginacion.paginas > 1 && (
-                        <div className="flex justify-center mt-6">
-                            {Array.from({ length: paginacion.paginas }, (_, i) => i + 1).map((numPagina) => (
+                        <div className="flex flex-col sm:flex-row items-center justify-between bg-white rounded-xl shadow-sm p-4 mb-8">
+                            <p className="text-gray-600 mb-2 sm:mb-0">
+                                Mostrando <span className="font-medium">{(paginaActual - 1) * profesoresPorPagina + 1}</span> -{" "}
+                                <span className="font-medium">
+                                    {Math.min(paginaActual * profesoresPorPagina, paginacion.total)}
+                                </span>{" "}
+                                de <span className="font-medium">{paginacion.total}</span> profesores
+                            </p>
+                            <div className="flex space-x-1">
                                 <button
-                                    key={numPagina}
-                                    onClick={() => cambiarPagina(numPagina)}
-                                    className={`py-2 px-4 mx-1 rounded-lg ${paginaActual === numPagina
-                                            ? "bg-green-600 text-white"
-                                            : "bg-white text-green-600 border border-green-300"
-                                        }`}
+                                    onClick={() => cambiarPagina(paginaActual - 1)}
+                                    disabled={paginaActual === 1}
+                                    className={`flex items-center px-3 py-1 rounded-lg ${paginaActual === 1 ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100"}`}
                                 >
-                                    {numPagina}
+                                    Anterior
                                 </button>
-                            ))}
+
+                                {Array.from({ length: Math.min(5, paginacion.paginas) }, (_, i) => {
+                                    let pageNum;
+                                    if (paginaActual <= 3) {
+                                        pageNum = i + 1;
+                                    } else if (paginaActual >= paginacion.paginas - 2) {
+                                        pageNum = paginacion.paginas - 4 + i;
+                                    } else {
+                                        pageNum = paginaActual - 2 + i;
+                                    }
+
+                                    return (
+                                        <button
+                                            key={pageNum}
+                                            onClick={() => cambiarPagina(pageNum)}
+                                            className={`w-10 h-10 flex items-center justify-center rounded-lg ${paginaActual === pageNum ? "bg-indigo-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"}`}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    );
+                                })}
+
+                                <button
+                                    onClick={() => cambiarPagina(paginaActual + 1)}
+                                    disabled={paginaActual === paginacion.paginas}
+                                    className={`flex items-center px-3 py-1 rounded-lg ${paginaActual === paginacion.paginas ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100"}`}
+                                >
+                                    Siguiente
+                                </button>
+                            </div>
                         </div>
                     )}
 
-                    {/* Formulario de agregar profesor */}
-                    <div className="bg-green-100 rounded-2xl shadow-md p-8 mt-10 max-w-4xl mx-auto">
-                        <h2 className="text-3xl font-bold text-green-800 text-center mb-8">Agregar Nuevo Profesor</h2>
-                        <form onSubmit={handleAgregarProfesor} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {[
-                                { id: "nombre", label: "Nombre" },
-                                { id: "apellidos", label: "Apellidos" },
-                                { id: "dni", label: "DNI" },
-                                { id: "materia", label: "Materia" },
-                            ].map(({ id, label }) => (
-                                <div key={id} className="flex flex-col">
-                                    <label htmlFor={id} className="text-sm font-medium text-green-700 mb-1">
-                                        {label}
+                    {/* Formulario para agregar nuevo profesor */}
+                    {mostrarFormulario && (
+                        <div className="bg-white rounded-xl shadow-md p-6 mb-8 transition-all duration-300">
+                            <div className="flex items-center mb-6">
+                                <FaPlus className="text-indigo-600 mr-2 text-xl" />
+                                <h3 className="text-xl font-semibold text-gray-800">Agregar Nuevo Profesor</h3>
+                            </div>
+                            <form onSubmit={handleAgregarProfesor} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Nombre
                                     </label>
                                     <input
-                                        id={id}
-                                        name={id}
+                                        name="nombre"
                                         type="text"
-                                        value={nuevoProfesor[id]}
+                                        value={nuevoProfesor.nombre}
                                         onChange={handleInputChange}
-                                        placeholder={label}
+                                        placeholder="Nombre del profesor"
                                         required
-                                        className="p-3 border border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                     />
                                 </div>
-                            ))}
 
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-green-700 mb-1">
-                                    Foto del profesor
-                                </label>
-                                <input
-                                    id="inputFotoProfesor"
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleFileChange}
-                                    className="p-3 border border-green-300 rounded-lg"
-                                />
-                            </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Apellidos
+                                    </label>
+                                    <input
+                                        name="apellidos"
+                                        type="text"
+                                        value={nuevoProfesor.apellidos}
+                                        onChange={handleInputChange}
+                                        placeholder="Apellidos del profesor"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
 
-                            <div className="md:col-span-2">
-                                <button
-                                    type="submit"
-                                    className="w-full bg-green-600 text-white text-lg font-bold py-3 rounded-lg hover:bg-green-700 transition duration-300"
-                                >
-                                    Agregar Profesor
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        DNI
+                                    </label>
+                                    <input
+                                        name="dni"
+                                        type="text"
+                                        value={nuevoProfesor.dni}
+                                        onChange={handleInputChange}
+                                        placeholder="Documento de identidad"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Materia
+                                    </label>
+                                    <input
+                                        name="materia"
+                                        type="text"
+                                        value={nuevoProfesor.materia}
+                                        onChange={handleInputChange}
+                                        placeholder="Materia que imparte"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Foto del profesor
+                                    </label>
+                                    <div className="flex items-center">
+                                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                                <FaUserTie className="w-8 h-8 mb-2 text-gray-400" />
+                                                <p className="text-sm text-gray-500">
+                                                    <span className="font-semibold">Haz clic para subir</span> o arrastra una imagen
+                                                </p>
+                                            </div>
+                                            <input
+                                                id="inputFotoProfesor"
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={handleFileChange}
+                                                className="hidden"
+                                            />
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div className="md:col-span-2 flex justify-end space-x-3 pt-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMostrarFormulario(false)}
+                                        className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                    >
+                                        <FaSave className="mr-2" /> Guardar Profesor
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    )}
+                </div>
             )}
 
             {usuarioRol === 'profesor' && (
-                <div className="bg-white rounded-2xl shadow-lg p-8 max-w-4xl mx-auto">
-                    <h2 className="text-3xl font-bold text-green-800 text-center mb-6">Mis Datos</h2>
-                    <form onSubmit={handleUpdate} className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* Campos editables */}
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Nombre</label>
-                                <input
-                                    type="text"
-                                    value={formData.nombre || ''}
-                                    onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled={!edicion}
-                                />
-                            </div>
-
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Apellidos</label>
-                                <input
-                                    type="text"
-                                    value={formData.apellidos || ''}
-                                    onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled={!edicion}
-                                />
-                            </div>
-
-                            {/* Campos no editables */}
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">DNI</label>
-                                <input
-                                    type="text"
-                                    value={formData.dni || ''}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled
-                                />
-                            </div>
-
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Materia</label>
-                                <input
-                                    type="text"
-                                    value={formData.materia || ''}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled={!edicion}
-                                />
-                            </div>
-
-                            <div className="flex flex-col">
-                                <label className="text-sm font-medium text-gray-700 mb-1">Foto</label>
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={(e) => setImagenSeleccionada(e.target.files[0])}
-                                    className="p-3 border border-gray-300 rounded-lg"
-                                    disabled={!edicion}
-                                />
-                            </div>
-
-                            {/* Botón de Guardar (solo en modo edición) */}
-                            {edicion && (
-                                <div className="md:col-span-2 flex justify-around mt-6">
-                                    <button
-                                        type="submit"
-                                        className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700"
-                                    >
-                                        Guardar Cambios
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setEdicion(false)}
-                                        className="bg-gray-300 px-6 py-2 rounded-lg mr-4"
-                                    >
-                                        Cancelar Edición
-                                    </button>
+                <div className="max-w-4xl mx-auto">
+                    <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-6 text-white">
+                            <div className="flex flex-col md:flex-row items-center">
+                                <div className="relative mb-4 md:mb-0">
+                                    <img
+                                        src={`http://localhost/Schoolmatic/backend/uploads/${formData.foto}`}
+                                        alt={`${formData.nombre} ${formData.apellidos}`}
+                                        className="w-24 h-24 rounded-full object-cover border-4 border-white"
+                                    />
+                                    <div className="absolute bottom-0 right-0 w-6 h-6 bg-green-500 rounded-full border-2 border-white"></div>
                                 </div>
-                            )}
+                                <div className="md:ml-6 text-center md:text-left">
+                                    <h1 className="text-2xl font-bold">
+                                        {formData.nombre} {formData.apellidos}
+                                    </h1>
+                                    <div className="flex flex-wrap justify-center md:justify-start mt-2">
+                                        <span className="bg-indigo-800 bg-opacity-50 px-3 py-1 rounded-full text-sm mr-2 mb-2 flex items-center">
+                                            <FaBook className="mr-1" /> {formData.materia}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                    </form>
-                    {!edicion && (
-                        <div className="text-center mt-6">
-                            <button
-                                type="button"
-                                onClick={() => setEdicion(true)}
-                                className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700"
-                            >
-                                Editar Datos
-                            </button>
+
+                        <div className="p-6">
+                            <form onSubmit={handleUpdate} className="space-y-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Nombre
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.nombre || ""}
+                                            onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            disabled={!edicion}
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Apellidos
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.apellidos || ""}
+                                            onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            disabled={!edicion}
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            DNI
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.dni || ""}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
+                                            disabled
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Materia
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.materia || ""}
+                                            onChange={(e) => setFormData({ ...formData, materia: e.target.value })}
+                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            disabled={!edicion}
+                                        />
+                                    </div>
+
+                                    <div className="md:col-span-2">
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Foto de perfil
+                                        </label>
+                                        <div className="flex items-center">
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={(e) => setImagenSeleccionada(e.target.files[0])}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                disabled={!edicion}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {edicion ? (
+                                    <div className="flex justify-end space-x-3 pt-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setEdicion(false)}
+                                            className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                                        >
+                                            Cancelar
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                        >
+                                            <FaSave className="mr-2" /> Guardar Cambios
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex justify-end pt-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setEdicion(true)}
+                                            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                        >
+                                            <FaEdit className="mr-2" /> Editar Datos
+                                        </button>
+                                    </div>
+                                )}
+                            </form>
                         </div>
-                    )}
+                    </div>
                 </div>
             )}
         </div>

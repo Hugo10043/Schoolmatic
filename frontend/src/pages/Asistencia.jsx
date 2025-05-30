@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { FaCheck, FaTimes, FaExclamationTriangle, FaUserGraduate, FaCalendarAlt, FaChalkboardTeacher, FaPlus, FaSave, FaEdit, FaInfoCircle,FaBook } from "react-icons/fa";
 
 const Asistencia = () => {
     const [rol] = useState(localStorage.getItem("rol"));
@@ -13,6 +14,8 @@ const Asistencia = () => {
     const [misAsistencias, setMisAsistencias] = useState([]);
     const [asistenciasPendientes, setAsistenciasPendientes] = useState({});
     const [profesores, setProfesores] = useState([]);
+    const [fechaSeleccionada, setFechaSeleccionada] = useState(new Date().toISOString().split('T')[0]);
+    const [expandedAsistencia, setExpandedAsistencia] = useState(null);
 
     const cursosPorTipo = {
         "Primaria": ["1º", "2º", "3º", "4º", "5º", "6º"],
@@ -21,7 +24,11 @@ const Asistencia = () => {
     };
 
     const clasesDisponibles = ["A", "B", "C", "D"];
-
+    const estadosAsistencia = [
+        { valor: "Presente", color: "bg-green-500", icono: <FaCheck /> },
+        { valor: "Ausente", color: "bg-red-500", icono: <FaTimes /> },
+        { valor: "Justificada", color: "bg-yellow-500", icono: <FaExclamationTriangle /> }
+    ];
 
     // Lógica para Profesor
     useEffect(() => {
@@ -122,156 +129,219 @@ const Asistencia = () => {
     };
 
     return (
-        <div className="p-6 max-w-7xl mx-auto">
+        <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
             {rol === 'profesor' ? (
-                <>
-                    <h2 className="text-3xl font-bold mb-6">Registro de Asistencia</h2>
-                    <div className="grid grid-cols-3 gap-4 mb-6">
-                        {/* Tipo */}
-                        <select
-                            onChange={e => setFiltros({ tipo: e.target.value, curso: "", clase: "" })}
-                            className="p-2 border rounded"
-                        >
-                            <option value="">Seleccione tipo</option>
-                            {[...new Set(clases.map(c => c.tipo_curso))].map(tipo => (
-                                <option key={tipo} value={tipo}>{tipo}</option>
-                            ))}
-                        </select>
-
-                        {/* Curso */}
-                        <select
-                            onChange={e => setFiltros({ ...filtros, curso: e.target.value, clase: "" })}
-                            className="p-2 border rounded"
-                            disabled={!filtros.tipo}
-                        >
-                            <option value="">Seleccione curso</option>
-                            {[...new Set(
-                                clases
-                                    .filter(c => c.tipo_curso === filtros.tipo)
-                                    .map(c => c.curso)
-                            )].map(curso => (
-                                <option key={curso} value={curso}>{curso}</option>
-                            ))}
-                        </select>
-
-                        {/* Clase */}
-                        <select
-                            onChange={e => setFiltros({ ...filtros, clase: e.target.value })}
-                            className="p-2 border rounded"
-                            disabled={!filtros.curso}
-                        >
-                            <option value="">Seleccione clase</option>
-                            {clases
-                                .filter(c =>
-                                    c.tipo_curso === filtros.tipo &&
-                                    c.curso === filtros.curso
-                                )
-                                .map(c => (
-                                    <option key={c.clase} value={c.clase}>{c.clase}</option>
-                                ))}
-                        </select>
+                <div className="max-w-4xl mx-auto">
+                    <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-xl p-6 mb-8 shadow-xl">
+                        <div className="flex items-center">
+                            <FaUserGraduate className="text-3xl mr-3" />
+                            <h1 className="text-3xl font-bold">Registro de Asistencia</h1>
+                        </div>
+                        <p className="mt-2 opacity-90">Registra la asistencia de tus estudiantes</p>
                     </div>
 
-                    <div className="space-y-4">
-                        {alumnos.map((alumno) => (
-                            <div key={alumno.id} className="flex items-center justify-between bg-white p-4 rounded shadow">
-                                <span>{alumno.nombre} {alumno.apellidos}</span>
-
-                                <div className="flex gap-2">
-                                    <button
-                                        onClick={() => setAsistenciasPendientes(prev => ({
-                                            ...prev,
-                                            [alumno.id]: 'Presente'
-                                        }))}
-                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'Presente'
-                                            ? 'bg-green-500 text-white'
-                                            : 'bg-gray-200'
-                                            }`}
-                                    >
-                                        Presente
-                                    </button>
-
-                                    <button
-                                        onClick={() => setAsistenciasPendientes(prev => ({
-                                            ...prev,
-                                            [alumno.id]: 'Ausente'
-                                        }))}
-                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'Ausente'
-                                            ? 'bg-red-500 text-white'
-                                            : 'bg-gray-200'
-                                            }`}
-                                    >
-                                        Ausente
-                                    </button>
-                                    <button
-                                        onClick={() => setAsistenciasPendientes(prev => ({
-                                            ...prev,
-                                            [alumno.id]: 'Justificada'
-                                        }))}
-                                        className={`px-4 py-2 rounded ${asistenciasPendientes[alumno.id] === 'Justificada'
-                                            ? 'bg-yellow-500 text-white'
-                                            : 'bg-gray-200'
-                                            }`}
-                                    >
-                                        Justificada
-                                    </button>
-                                </div>
+                    <div className="bg-white rounded-xl shadow-md p-6 mb-8">
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                            {/* Fecha */}
+                            <div className="relative">
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Fecha
+                                </label>
+                                <input
+                                    type="date"
+                                    value={fechaSeleccionada}
+                                    onChange={e => setFechaSeleccionada(e.target.value)}
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                                <FaCalendarAlt className="absolute right-3 top-9 text-gray-400" />
                             </div>
-                        ))}
 
-                        {Object.keys(asistenciasPendientes).length > 0 && (
-                            <div className="mt-6 flex justify-end">
-                                <button
-                                    onClick={async () => {
-                                        try {
-                                            const token = localStorage.getItem("token");
-                                            const fechaActual = new Date().toISOString().split('T')[0];
-
-                                            // Enviar todas las asistencias
-                                            await Promise.all(
-                                                Object.entries(asistenciasPendientes).map(([alumnoId, estado]) =>
-                                                    fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
-                                                        method: 'POST',
-                                                        headers: {
-                                                            'Content-Type': 'application/json',
-                                                            'Authorization': `Bearer ${token}`
-                                                        },
-                                                        body: JSON.stringify({
-                                                            alumno_id: alumnoId,
-                                                            fecha: fechaActual,
-                                                            estado
-                                                        })
-                                                    })
-                                                ));
-
-                                            // Actualizar la UI
-                                            setAsistenciasPendientes({});
-                                            cargarAlumnos();
-                                            alert("Asistencias guardadas correctamente");
-
-                                        } catch (error) {
-                                            alert(error);
-                                        }
-                                    }}
-                                    className="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600"
+                            {/* Tipo */}
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Nivel
+                                </label>
+                                <select
+                                    onChange={e => setFiltros({ tipo: e.target.value, curso: "", clase: "" })}
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 >
-                                    Guardar Asistencias ({Object.keys(asistenciasPendientes).length})
-                                </button>
+                                    <option value="">Seleccione nivel</option>
+                                    {[...new Set(clases.map(c => c.tipo_curso))].map(tipo => (
+                                        <option key={tipo} value={tipo}>{tipo}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Curso */}
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Curso
+                                </label>
+                                <select
+                                    onChange={e => setFiltros({ ...filtros, curso: e.target.value, clase: "" })}
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                                    disabled={!filtros.tipo}
+                                >
+                                    <option value="">Seleccione curso</option>
+                                    {[...new Set(
+                                        clases
+                                            .filter(c => c.tipo_curso === filtros.tipo)
+                                            .map(c => c.curso)
+                                    )].map(curso => (
+                                        <option key={curso} value={curso}>{curso}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Clase */}
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Clase
+                                </label>
+                                <select
+                                    onChange={e => setFiltros({ ...filtros, clase: e.target.value })}
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                                    disabled={!filtros.curso}
+                                >
+                                    <option value="">Seleccione clase</option>
+                                    {clases
+                                        .filter(c =>
+                                            c.tipo_curso === filtros.tipo &&
+                                            c.curso === filtros.curso
+                                        )
+                                        .map(c => (
+                                            <option key={c.clase} value={c.clase}>{c.clase}</option>
+                                        ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        {alumnos.length > 0 ? (
+                            <>
+                                <div className="space-y-3 mb-6">
+                                    {alumnos.map((alumno) => (
+                                        <div
+                                            key={alumno.id}
+                                            className="flex items-center justify-between bg-white p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-colors"
+                                        >
+                                            <div className="flex items-center">
+                                                <div className="bg-gray-200 border-2 border-dashed rounded-xl w-12 h-12 mr-3" />
+                                                <div>
+                                                    <div className="font-medium text-gray-900">
+                                                        {alumno.nombre} {alumno.apellidos}
+                                                    </div>
+                                                    <div className="text-sm text-gray-500">
+                                                        {alumno.dni}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex gap-2">
+                                                {estadosAsistencia.map((estado) => (
+                                                    <button
+                                                        key={estado.valor}
+                                                        onClick={() => setAsistenciasPendientes(prev => ({
+                                                            ...prev,
+                                                            [alumno.id]: estado.valor
+                                                        }))}
+                                                        className={`flex items-center justify-center w-10 h-10 rounded-full text-white ${estado.color} ${asistenciasPendientes[alumno.id] === estado.valor ? 'ring-2 ring-offset-2 ring-blue-500' : 'opacity-70 hover:opacity-100'}`}
+                                                        title={estado.valor}
+                                                    >
+                                                        {estado.icono}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {Object.keys(asistenciasPendientes).length > 0 && (
+                                    <div className="mt-6 flex justify-end">
+                                        <button
+                                            onClick={async () => {
+                                                try {
+                                                    const token = localStorage.getItem("token");
+
+                                                    // Enviar todas las asistencias
+                                                    await Promise.all(
+                                                        Object.entries(asistenciasPendientes).map(([alumnoId, estado]) =>
+                                                            fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
+                                                                method: 'POST',
+                                                                headers: {
+                                                                    'Content-Type': 'application/json',
+                                                                    'Authorization': `Bearer ${token}`
+                                                                },
+                                                                body: JSON.stringify({
+                                                                    alumno_id: alumnoId,
+                                                                    fecha: fechaSeleccionada,
+                                                                    estado
+                                                                })
+                                                            })
+                                                        ));
+
+                                                    // Actualizar la UI
+                                                    setAsistenciasPendientes({});
+                                                    cargarAlumnos();
+                                                    alert("Asistencias guardadas correctamente");
+
+                                                } catch (error) {
+                                                    alert(error);
+                                                }
+                                            }}
+                                            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg 
+                                                transition-colors duration-200 transform hover:scale-105 shadow-md
+                                                flex items-center gap-2"
+                                        >
+                                            <FaSave className="text-lg" />
+                                            Guardar Asistencias ({Object.keys(asistenciasPendientes).length})
+                                        </button>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <div className="text-center py-12">
+                                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 mb-4">
+                                    <FaUserGraduate className="text-blue-600 text-2xl" />
+                                </div>
+                                <h3 className="text-xl font-medium text-gray-900 mb-2">
+                                    {filtros.tipo && filtros.curso && filtros.clase
+                                        ? "No se encontraron alumnos"
+                                        : "Seleccione un nivel, curso y clase"}
+                                </h3>
+                                <p className="text-gray-500">
+                                    {filtros.tipo && filtros.curso && filtros.clase
+                                        ? "No hay alumnos registrados en esta clase"
+                                        : "Para ver la lista de alumnos, complete todos los filtros"}
+                                </p>
                             </div>
                         )}
                     </div>
-                </>
+                </div>
             ) : rol === 'alumno' ? (
-                <>
-                    <h2 className="text-3xl font-bold mb-6 text-gray-800">Mis Faltas de Asistencia</h2>
+                <div className="max-w-3xl mx-auto">
+                    <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-xl p-6 mb-8 shadow-xl">
+                        <div className="flex items-center">
+                            <FaUserGraduate className="text-3xl mr-3" />
+                            <h1 className="text-3xl font-bold">Mis Faltas de Asistencia</h1>
+                        </div>
+                        <p className="mt-2 opacity-90">Consulta y justifica tus faltas de asistencia</p>
+                    </div>
+
                     <div className="space-y-4">
                         {misAsistencias
                             .filter(a => a.estado !== 'Presente')
                             .map(asistencia => (
-                                <div key={`asistencia-${asistencia.id}-${asistencia.fecha}`} className="bg-white p-4 rounded-lg shadow-md border-l-4 border-red-500 hover:shadow-lg transition-shadow">
-                                    <div className="flex justify-between items-center mb-2">
+                                <div
+                                    key={`asistencia-${asistencia.id}-${asistencia.fecha}`}
+                                    className={`bg-white p-5 rounded-xl shadow-md border-l-4 ${asistencia.estado === 'Ausente' ? 'border-red-500' : 'border-yellow-500'} transition-transform hover:scale-[1.01]`}
+                                >
+                                    <div
+                                        className="flex justify-between items-center cursor-pointer"
+                                        onClick={() => setExpandedAsistencia(expandedAsistencia === asistencia.id ? null : asistencia.id)}
+                                    >
                                         <div>
-                                            <span className="text-gray-600 font-medium">
+                                            <span className="text-gray-600 font-medium flex items-center">
+                                                <FaCalendarAlt className="mr-2" />
                                                 {new Date(asistencia.fecha).toLocaleDateString('es-ES', {
                                                     weekday: 'long',
                                                     year: 'numeric',
@@ -279,61 +349,88 @@ const Asistencia = () => {
                                                     day: 'numeric'
                                                 })}
                                             </span>
-                                            <span className={`ml-4 px-2 py-1 rounded text-sm font-semibold ${asistencia.estado === 'Justificada' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}>
+                                            <span className={`ml-6 mt-1 px-3 py-1 rounded-full text-sm font-semibold inline-flex items-center ${asistencia.estado === 'Justificada' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}>
+                                                {asistencia.estado === 'Ausente' ? <FaTimes className="mr-1" /> : <FaExclamationTriangle className="mr-1" />}
                                                 {asistencia.estado}
                                             </span>
                                         </div>
+                                        <FaInfoCircle className={`text-gray-400 transition-transform ${expandedAsistencia === asistencia.id ? 'transform rotate-180' : ''}`} />
                                     </div>
-                                    {asistencia.estado === 'Ausente' && (
 
-                                        <div className="mt-3">
-                                            <form onSubmit={(e) => {
-                                                e.preventDefault();
-                                                const comentario = e.target.comentario.value.trim();
-                                                if (comentario) {
-                                                    justificarFalta(asistencia.id, comentario);
-                                                    e.target.reset();
-                                                }
-                                            }}>
-                                                <textarea
-                                                    name="comentario"
-                                                    placeholder="Escribe tu justificación..."
-                                                    className="w-full p-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                                    rows="2"
-                                                    required
-                                                />
-                                                <div className="mt-2 flex justify-end gap-2">
-                                                    <button
-                                                        type="submit"
-                                                        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                                                    >
-                                                        Enviar Justificación
-                                                    </button>
+                                    {expandedAsistencia === asistencia.id && (
+                                        <div className="mt-4 pt-4 border-t border-gray-100">
+                                            {asistencia.estado === 'Ausente' && !asistencia.comentario && (
+                                                <form onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    const comentario = e.target.comentario.value.trim();
+                                                    if (comentario) {
+                                                        justificarFalta(asistencia.id, comentario);
+                                                        e.target.reset();
+                                                    }
+                                                }}>
+                                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                        Justificación
+                                                    </label>
+                                                    <textarea
+                                                        name="comentario"
+                                                        placeholder="Explica el motivo de tu falta..."
+                                                        className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                        rows="3"
+                                                        required
+                                                    />
+                                                    <div className="mt-3 flex justify-end">
+                                                        <button
+                                                            type="submit"
+                                                            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg 
+                                                                transition-colors flex items-center gap-2"
+                                                        >
+                                                            <FaEdit />
+                                                            Enviar Justificación
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            )}
+
+                                            {asistencia.comentario && (
+                                                <div className="mt-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                                                    <p className="text-sm text-gray-700 font-medium mb-1">
+                                                        Justificación enviada:
+                                                    </p>
+                                                    <p className="text-gray-600">
+                                                        {asistencia.comentario}
+                                                    </p>
                                                 </div>
-                                            </form>
-                                        </div>
-                                    )}
-
-                                    {asistencia.comentario && (
-                                        <div className="mt-2 p-2 bg-gray-50 rounded-md border border-gray-200">
-                                            <p className="text-sm text-gray-600">
-                                                <span className="font-semibold">Justificación:</span> {asistencia.comentario}
-                                            </p>
+                                            )}
                                         </div>
                                     )}
                                 </div>
                             ))}
 
                         {misAsistencias.filter(a => a.estado !== 'Presente').length === 0 && (
-                            <div className="text-center py-6 text-gray-500">
-                                ¡Perfecto! No tienes faltas de asistencia.
+                            <div className="text-center py-12 bg-white rounded-xl shadow-md">
+                                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 mb-4">
+                                    <FaCheck className="text-green-600 text-2xl" />
+                                </div>
+                                <h3 className="text-xl font-medium text-gray-900 mb-2">
+                                    ¡Perfecto! No tienes faltas de asistencia
+                                </h3>
+                                <p className="text-gray-500">
+                                    Has mantenido una asistencia impecable hasta ahora
+                                </p>
                             </div>
                         )}
                     </div>
-                </>
+                </div>
             ) : rol === 'admin' ? (
-                <>
-                    <h2 className="text-3xl font-bold mb-6">Asignar Clase a Profesor</h2>
+                <div className="max-w-3xl mx-auto">
+                    <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-xl p-6 mb-8 shadow-xl">
+                        <div className="flex items-center">
+                            <FaChalkboardTeacher className="text-3xl mr-3" />
+                            <h1 className="text-3xl font-bold">Asignar Clase a Profesor</h1>
+                        </div>
+                        <p className="mt-2 opacity-90">Asigna grupos de estudiantes a profesores</p>
+                    </div>
+
                     <form
                         onSubmit={async (e) => {
                             e.preventDefault();
@@ -344,9 +441,9 @@ const Asistencia = () => {
                                         "Content-Type": "application/json",
                                         Authorization: `Bearer ${localStorage.getItem("token")}`
                                     },
-                                    body: JSON.stringify({ // Campos corregidos
+                                    body: JSON.stringify({
                                         id_profesor: filtros.id_profesor,
-                                        tipo_curso: filtros.tipo, // Clave cambiada a "tipo_curso"
+                                        tipo_curso: filtros.tipo,
                                         curso: filtros.curso,
                                         clase: filtros.clase
                                     })
@@ -363,26 +460,30 @@ const Asistencia = () => {
                                 alert("Error al enviar el formulario");
                             }
                         }}
+                        className="bg-white rounded-xl shadow-md p-6"
                     >
-                        <div className="space-y-4">
+                        <div className="space-y-5">
                             {/* Select Profesor */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Seleccionar profesor
                                 </label>
-                                <select
-                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                                    value={filtros.id_profesor || ""}
-                                    onChange={e => setFiltros({ ...filtros, id_profesor: e.target.value })}
-                                    required
-                                >
-                                    <option value="">-- Elige un profesor --</option>
-                                    {profesores.map(p => (
-                                        <option key={p.id} value={p.id} className="p-2">
-                                            {p.nombre} {p.apellidos}
-                                        </option>
-                                    ))}
-                                </select>
+                                <div className="relative">
+                                    <select
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none"
+                                        value={filtros.id_profesor || ""}
+                                        onChange={e => setFiltros({ ...filtros, id_profesor: e.target.value })}
+                                        required
+                                    >
+                                        <option value="">-- Elige un profesor --</option>
+                                        {profesores.map(p => (
+                                            <option key={p.id} value={p.id} className="p-2">
+                                                {p.nombre} {p.apellidos}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <FaChalkboardTeacher className="absolute right-3 top-11 text-gray-400" />
+                                </div>
                             </div>
 
                             {/* Select Tipo */}
@@ -390,17 +491,20 @@ const Asistencia = () => {
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Nivel educativo
                                 </label>
-                                <select
-                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                                    value={filtros.tipo}
-                                    onChange={e => setFiltros({ ...filtros, tipo: e.target.value })}
-                                    required
-                                >
-                                    <option value="">-- Selecciona un nivel --</option>
-                                    <option value="Primaria" className="p-2">Primaria</option>
-                                    <option value="ESO" className="p-2">ESO</option>
-                                    <option value="Bachillerato" className="p-2">Bachillerato</option>
-                                </select>
+                                <div className="relative">
+                                    <select
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none"
+                                        value={filtros.tipo}
+                                        onChange={e => setFiltros({ ...filtros, tipo: e.target.value })}
+                                        required
+                                    >
+                                        <option value="">-- Selecciona un nivel --</option>
+                                        <option value="Primaria" className="p-2">Primaria</option>
+                                        <option value="ESO" className="p-2">ESO</option>
+                                        <option value="Bachillerato" className="p-2">Bachillerato</option>
+                                    </select>
+                                    <FaUserGraduate className="absolute right-3 top-11 text-gray-400" />
+                                </div>
                             </div>
 
                             {/* Select Curso */}
@@ -408,18 +512,21 @@ const Asistencia = () => {
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Curso
                                 </label>
-                                <select
-                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all disabled:opacity-50"
-                                    value={filtros.curso}
-                                    onChange={e => setFiltros({ ...filtros, curso: e.target.value, clase: "" })}
-                                    required
-                                    disabled={!filtros.tipo}
-                                >
-                                    <option value="">-- Selecciona un curso --</option>
-                                    {filtros.tipo && cursosPorTipo[filtros.tipo]?.map(curso => (
-                                        <option key={curso} value={curso} className="p-2">{curso}</option>
-                                    ))}
-                                </select>
+                                <div className="relative">
+                                    <select
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none disabled:opacity-50"
+                                        value={filtros.curso}
+                                        onChange={e => setFiltros({ ...filtros, curso: e.target.value, clase: "" })}
+                                        required
+                                        disabled={!filtros.tipo}
+                                    >
+                                        <option value="">-- Selecciona un curso --</option>
+                                        {filtros.tipo && cursosPorTipo[filtros.tipo]?.map(curso => (
+                                            <option key={curso} value={curso} className="p-2">{curso}</option>
+                                        ))}
+                                    </select>
+                                    <FaBook className="absolute right-3 top-11 text-gray-400" />
+                                </div>
                             </div>
 
                             {/* Select Clase */}
@@ -427,35 +534,37 @@ const Asistencia = () => {
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Clase
                                 </label>
-                                <select
-                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all disabled:opacity-50"
-                                    value={filtros.clase}
-                                    onChange={e => setFiltros({ ...filtros, clase: e.target.value })}
-                                    required
-                                    disabled={!filtros.curso}
-                                >
-                                    <option value="">-- Selecciona una Clase --</option>
-                                    {clasesDisponibles.map(clase => (
-                                        <option key={clase} value={clase} className="p-2">Clase {clase}</option>
-                                    ))}
-                                </select>
+                                <div className="relative">
+                                    <select
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none disabled:opacity-50"
+                                        value={filtros.clase}
+                                        onChange={e => setFiltros({ ...filtros, clase: e.target.value })}
+                                        required
+                                        disabled={!filtros.curso}
+                                    >
+                                        <option value="">-- Selecciona una Clase --</option>
+                                        {clasesDisponibles.map(clase => (
+                                            <option key={clase} value={clase} className="p-2">Clase {clase}</option>
+                                        ))}
+                                    </select>
+                                    <FaPlus className="absolute right-3 top-11 text-gray-400" />
+                                </div>
                             </div>
                         </div>
-                                <div className="mt-8 flex justify-center"> {/* Contenedor nuevo */}
-                                    <button
-                                        type="submit"
-                                        className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg 
-                          transition-colors duration-200 transform hover:scale-105 shadow-md
-                          flex items-center gap-2"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                        </svg>
-                                        Confirmar Asignación
-                                    </button>
-                                </div>
+
+                        <div className="mt-8 flex justify-center">
+                            <button
+                                type="submit"
+                                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg 
+                                    transition-colors duration-200 transform hover:scale-105 shadow-md
+                                    flex items-center gap-2"
+                            >
+                                <FaSave className="text-lg" />
+                                Confirmar Asignación
+                            </button>
+                        </div>
                     </form>
-                </>
+                </div>
             ) : null}
         </div>
     );

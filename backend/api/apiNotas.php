@@ -142,6 +142,76 @@ switch ($metodo) {
                 "notas" => $notas
             ]);
         }
+        elseif (($datosToken['rol'] === 'admin' || $datosToken['rol'] === 'profesor') && isset($_GET['resumen']) && $_GET['resumen'] === 'medias') {
+            $trimestre = isset($_GET['trimestre']) ? $_GET['trimestre'] : null;
+            
+            // Para profesores, solo pueden ver sus propias materias
+            $filtroMateria = "";
+            $params = [];
+            $tipos = "";
+            
+            if ($datosToken['rol'] === 'profesor') {
+                $stmtMateria = $conexion->prepare("SELECT materia FROM profesores WHERE usuario_id = ?");
+                $stmtMateria->bind_param("i", $datosToken['sub']);
+                $stmtMateria->execute();
+                $materiaProfesor = $stmtMateria->get_result()->fetch_assoc()['materia'];
+                $filtroMateria = " AND n.materia = ?";
+                $params[] = $materiaProfesor;
+                $tipos .= "s";
+            }
+            
+            // Construir consulta
+            $query = "
+                SELECT 
+                    a.tipo, 
+                    a.curso, 
+                    a.clase,
+                    n.materia,
+                    AVG(n.nota) as media
+                FROM notas n
+                INNER JOIN alumnos a ON n.id_alumno = a.id
+                WHERE 1=1
+                $filtroMateria
+            ";
+            
+            if ($trimestre) {
+                $query .= " AND n.trimestre = ?";
+                $params[] = $trimestre;
+                $tipos .= "s";
+            }
+            
+            $query .= " GROUP BY a.tipo, a.curso, a.clase, n.materia";
+            
+            $stmt = $conexion->prepare($query);
+            
+            if (!empty($params)) {
+                $stmt->bind_param($tipos, ...$params);
+            }
+            
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $medias = $result->fetch_all(MYSQLI_ASSOC);
+            
+            // Agrupar los resultados
+            $resumen = [];
+            foreach ($medias as $media) {
+                $clave = $media['tipo'] . '_' . $media['curso'] . '_' . $media['clase'];
+                
+                if (!isset($resumen[$clave])) {
+                    $resumen[$clave] = [
+                        'tipo' => $media['tipo'],
+                        'curso' => $media['curso'],
+                        'clase' => $media['clase'],
+                        'materias' => []
+                    ];
+                }
+                
+                $resumen[$clave]['materias'][$media['materia']] = $media['media'];
+            }
+            
+            echo json_encode(array_values($resumen));
+            exit;
+        }
         break;
 
     case 'POST':

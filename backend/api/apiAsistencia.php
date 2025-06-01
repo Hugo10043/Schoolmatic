@@ -63,7 +63,7 @@ switch ($metodo) {
             // Obtener alumnos por filtro
             if (isset($_GET['tipo'], $_GET['curso'], $_GET['clase'])) {
                 $stmt = $conexion->prepare("
-                    SELECT a.id, a.nombre, a.apellidos 
+                    SELECT a.id, a.nombre, a.apellidos, a.dni, a.foto
                     FROM alumnos a
                     WHERE a.tipo = ? 
                     AND a.curso = ? 

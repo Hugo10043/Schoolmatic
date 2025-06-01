@@ -75,7 +75,7 @@ switch ($metodo) {
             
                 
                 $stmt = $conexion->prepare("
-                    SELECT a.id, a.nombre, a.apellidos, n.nota 
+                    SELECT a.id, a.nombre, a.apellidos, a.foto, n.nota 
                     FROM alumnos a
                     LEFT JOIN notas n ON a.id = n.id_alumno 
                         AND n.trimestre = ?
@@ -142,24 +142,8 @@ switch ($metodo) {
                 "notas" => $notas
             ]);
         }
-        elseif (($datosToken['rol'] === 'admin' || $datosToken['rol'] === 'profesor') && isset($_GET['resumen']) && $_GET['resumen'] === 'medias') {
-            $trimestre = isset($_GET['trimestre']) ? $_GET['trimestre'] : null;
-            
-            // Para profesores, solo pueden ver sus propias materias
-            $filtroMateria = "";
-            $params = [];
-            $tipos = "";
-            
-            if ($datosToken['rol'] === 'profesor') {
-                $stmtMateria = $conexion->prepare("SELECT materia FROM profesores WHERE usuario_id = ?");
-                $stmtMateria->bind_param("i", $datosToken['sub']);
-                $stmtMateria->execute();
-                $materiaProfesor = $stmtMateria->get_result()->fetch_assoc()['materia'];
-                $filtroMateria = " AND n.materia = ?";
-                $params[] = $materiaProfesor;
-                $tipos .= "s";
-            }
-            
+        elseif (($datosToken['rol'] === 'admin') && isset($_GET['resumen']) && $_GET['resumen'] === 'medias') {
+            $trimestre = isset($_GET['trimestre']) ? $_GET['trimestre'] : null;     
             // Construir consulta
             $query = "
                 SELECT 
@@ -170,15 +154,7 @@ switch ($metodo) {
                     AVG(n.nota) as media
                 FROM notas n
                 INNER JOIN alumnos a ON n.id_alumno = a.id
-                WHERE 1=1
-                $filtroMateria
             ";
-            
-            if ($trimestre) {
-                $query .= " AND n.trimestre = ?";
-                $params[] = $trimestre;
-                $tipos .= "s";
-            }
             
             $query .= " GROUP BY a.tipo, a.curso, a.clase, n.materia";
             
@@ -305,6 +281,7 @@ switch ($metodo) {
     default:
         http_response_code(405);
         echo json_encode(["error" => "Método no permitido"]);
+        break;   
 }
 
 $conexion->close();

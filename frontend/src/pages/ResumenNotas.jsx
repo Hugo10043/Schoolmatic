@@ -38,11 +38,14 @@ const ResumenNotas = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            if (!res.ok) {
-                throw new Error("Error al cargar las medias de notas");
+            // Verificar si la respuesta está vacía
+            const text = await res.text();
+            if (!text) {
+                setDatos([]);
+                return;
             }
 
-            const data = await res.json();
+            const data = JSON.parse(text);
             setDatos(data);
         } catch (err) {
             setError(err.message);

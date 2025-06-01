@@ -153,7 +153,6 @@ const Asistencia = () => {
                                     onChange={e => setFechaSeleccionada(e.target.value)}
                                     className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 />
-                                <FaCalendarAlt className="absolute right-3 top-9 text-gray-400" />
                             </div>
 
                             {/* Tipo */}
@@ -225,7 +224,14 @@ const Asistencia = () => {
                                             className="flex items-center justify-between bg-white p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-colors"
                                         >
                                             <div className="flex items-center">
-                                                <div className="bg-gray-200 border-2 border-dashed rounded-xl w-12 h-12 mr-3" />
+                                                <div className="bg-gray-200 border-2 border-dashed rounded-xl w-12 h-12 mr-3">
+                                                    <img
+                                                        src={`http://localhost/Schoolmatic/backend/uploads/${alumno.foto}`}
+                                                        alt={`${alumno.nombre} ${alumno.apellidos}`}
+                                                        className="w-full h-full object-cover rounded-lg"
+                                                    
+                                                    />
+                                                </div>
                                                 <div>
                                                     <div className="font-medium text-gray-900">
                                                         {alumno.nombre} {alumno.apellidos}

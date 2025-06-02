@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaUserTie, FaSearch, FaFilter, FaTrash, FaEdit, FaSave, FaTimes, FaPlus, FaBook, FaIdCard, FaChalkboardTeacher, FaUserGraduate } from "react-icons/fa";
+import toast, { Toaster } from 'react-hot-toast';
 
 function Profesores() {
     const [profesoresFiltrados, setProfesoresFiltrados] = useState([]);
@@ -109,6 +110,8 @@ function Profesores() {
     const handleUpdate = async (e) => {
         e.preventDefault();
 
+        const loadingToast = toast.loading('Actualizando datos...'); // Notificación de carga
+
         try {
             const token = localStorage.getItem("token");
 
@@ -132,7 +135,10 @@ function Profesores() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Error al actualizar");
 
-            alert("¡Datos actualizados correctamente!");
+            toast.success('¡Datos actualizados correctamente!', {
+                id: loadingToast,
+                duration: 4000,
+            });
             setEdicion(false);
 
             // Actualizar datos
@@ -145,7 +151,10 @@ function Profesores() {
             setFormData(refreshedData.datos[0]);
 
         } catch (err) {
-            alert(err.message);
+            toast.error(err.message, {
+                id: loadingToast,
+                duration: 5000,
+            });
         }
     };
 
@@ -155,6 +164,7 @@ function Profesores() {
 
     const handleAgregarProfesor = async (e) => {
         e.preventDefault();
+        const loadingToast = toast.loading('Agregando profesor...'); // Notificación de carga
         const formData = new FormData();
         formData.append('nombre', nuevoProfesor.nombre);
         formData.append('apellidos', nuevoProfesor.apellidos);
@@ -174,7 +184,10 @@ function Profesores() {
 
             if (!res.ok) throw new Error("Error al agregar profesor");
 
-            alert("Profesor agregado exitosamente!");
+            toast.success('Profesor agregado exitosamente!', {
+                id: loadingToast,
+                duration: 4000,
+            });
             setPaginaActual(1);
             setFiltros({ nombre: "", apellidos: "", materia: "" });
             fetchProfesores(new AbortController());
@@ -189,10 +202,13 @@ function Profesores() {
             });
             setImagenSeleccionada(null);
             document.getElementById('inputFotoProfesor').value = '';
-            setMostrarFormulario(false);
+            setPaginaActual(1);
 
         } catch (err) {
-            alert(err.message);
+            toast.error(err.message, {
+                id: loadingToast,
+                duration: 5000,
+            });
         }
     };
 
@@ -215,6 +231,29 @@ function Profesores() {
 
     return (
         <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+            <Toaster
+                position="top-right"
+                toastOptions={{
+                    className: 'font-sans',
+                    style: {
+                        borderRadius: '12px',
+                        background: '#fff',
+                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
+                    },
+                    success: {
+                        iconTheme: {
+                            primary: '#10B981',
+                            secondary: '#fff',
+                        },
+                    },
+                    error: {
+                        iconTheme: {
+                            primary: '#EF4444',
+                            secondary: '#fff',
+                        },
+                    },
+                }}
+            />
             {usuarioRol === 'admin' && (
                 <div className="max-w-7xl mx-auto">
                     <div className="flex flex-col md:flex-row justify-between items-center mb-8">
@@ -592,7 +631,7 @@ function Profesores() {
                                             value={formData.materia || ""}
                                             onChange={(e) => setFormData({ ...formData, materia: e.target.value })}
                                             className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                            disabled={!edicion}
+                                            disabled
                                         />
                                     </div>
 

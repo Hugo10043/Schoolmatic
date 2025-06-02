@@ -27,6 +27,20 @@ const ResumenNotas = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
     const [filtroCurso, setFiltroCurso] = useState('');
+    const [rol, setRol] = useState('');
+    const [materiaProfesor, setMateriaProfesor] = useState('');
+
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        if (token) {
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                setRol(payload.rol);
+            } catch (error) {
+                console.error("Error decodificando token", error);
+            }
+        }
+    }, []);
 
     const cargarDatos = useCallback(async () => {
         setIsLoading(true);
@@ -38,7 +52,6 @@ const ResumenNotas = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            // Verificar si la respuesta está vacía
             const text = await res.text();
             if (!text) {
                 setDatos([]);
@@ -47,68 +60,93 @@ const ResumenNotas = () => {
 
             const data = JSON.parse(text);
             setDatos(data);
+
+            // Si es profesor, obtener su materia del primer curso
+            if (rol === 'profesor' && data.length > 0) {
+                const materias = Object.keys(data[0].materias);
+                if (materias.length > 0) {
+                    setMateriaProfesor(materias[0]);
+                }
+            }
         } catch (err) {
             setError(err.message);
         } finally {
             setIsLoading(false);
         }
-    }, [trimestre]);
+    }, [trimestre, rol]);
 
     // Cargar datos automáticamente al cambiar el trimestre
     useEffect(() => {
-        cargarDatos();
-    }, [cargarDatos, trimestre]);
+        if (rol) { // Solo cargar si tenemos el rol
+            cargarDatos();
+        }
+    }, [cargarDatos, trimestre, rol]);
 
     // Preparar datos para el gráfico
     const prepararDatosGrafico = () => {
-        // Filtrar datos si hay un filtro activo
         const datosFiltrados = filtroCurso
             ? datos.filter(curso =>
                 `${curso.tipo}-${curso.curso}-${curso.clase}` === filtroCurso)
             : datos;
 
-        // Obtener todas las materias únicas
-        const materias = new Set();
-        datosFiltrados.forEach(curso => {
-            Object.keys(curso.materias).forEach(materia => {
-                materias.add(materia);
+        // Modo profesor: solo 1 materia
+        if (rol === 'profesor') {
+            return {
+                labels: datosFiltrados.map(curso =>
+                    `${curso.tipo} ${curso.curso} ${curso.clase}`
+                ),
+                datasets: [{
+                    label: materiaProfesor,
+                    data: datosFiltrados.map(curso =>
+                        curso.materias[materiaProfesor] || 0
+                    ),
+                    backgroundColor: 'rgba(54, 162, 235, 0.7)'
+                }]
+            };
+        }
+        // Modo admin: todas las materias
+        else {
+            const materias = new Set();
+            datosFiltrados.forEach(curso => {
+                Object.keys(curso.materias).forEach(materia => {
+                    materias.add(materia);
+                });
             });
-        });
 
-        // Crear datasets
-        const datasets = [];
-        const colores = [
-            'rgba(255, 99, 132, 0.7)',
-            'rgba(54, 162, 235, 0.7)',
-            'rgba(255, 206, 86, 0.7)',
-            'rgba(75, 192, 192, 0.7)',
-            'rgba(153, 102, 255, 0.7)',
-            'rgba(255, 159, 64, 0.7)'
-        ];
+            const datasets = [];
+            const colores = [
+                'rgba(255, 99, 132, 0.7)',
+                'rgba(54, 162, 235, 0.7)',
+                'rgba(255, 206, 86, 0.7)',
+                'rgba(75, 192, 192, 0.7)',
+                'rgba(153, 102, 255, 0.7)',
+                'rgba(255, 159, 64, 0.7)'
+            ];
 
-        let colorIndex = 0;
-
-        materias.forEach(materia => {
-            datasets.push({
-                label: materia,
-                data: datosFiltrados.map(curso => curso.materias[materia] || 0),
-                backgroundColor: colores[colorIndex % colores.length]
+            let colorIndex = 0;
+            materias.forEach(materia => {
+                datasets.push({
+                    label: materia,
+                    data: datosFiltrados.map(curso => curso.materias[materia] || 0),
+                    backgroundColor: colores[colorIndex % colores.length]
+                });
+                colorIndex++;
             });
-            colorIndex++;
-        });
 
-        // Etiquetas (cursos)
-        const labels = datosFiltrados.map(curso =>
-            `${curso.tipo} ${curso.curso} ${curso.clase}`
-        );
-
-        return {
-            labels,
-            datasets
-        };
+            return {
+                labels: datosFiltrados.map(curso =>
+                    `${curso.tipo} ${curso.curso} ${curso.clase}`
+                ),
+                datasets
+            };
+        }
     };
-
     const chartData = prepararDatosGrafico();
+
+    // Título dinámico
+    const tituloGrafico = rol === 'profesor'
+        ? `Media de ${materiaProfesor} - Trimestre ${trimestre}`
+        : `Medias de Notas - Trimestre ${trimestre}`;
 
     const chartOptions = {
         responsive: true,
@@ -118,20 +156,15 @@ const ResumenNotas = () => {
             },
             title: {
                 display: true,
-                text: `Medias de Notas - Trimestre ${trimestre}`,
-                font: {
-                    size: 16
-                }
+                text: tituloGrafico,
+                font: { size: 16 }
             },
         },
         scales: {
             y: {
                 beginAtZero: true,
                 max: 10,
-                title: {
-                    display: true,
-                    text: 'Calificación Media'
-                }
+                title: { display: true, text: 'Calificación Media' }
             }
         }
     };
@@ -175,11 +208,14 @@ const ResumenNotas = () => {
         <div className="max-w-7xl mx-auto px-4 py-8">
             <div className="bg-white rounded-xl shadow-lg overflow-hidden">
                 <div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-6">
-                    <h1 className="text-3xl font-bold text-white">Resumen de Medias de Notas</h1>
+                    <h1 className="text-3xl font-bold text-white">
+                        {rol === 'profesor' ? `Resumen de ${materiaProfesor}` : 'Resumen de Medias de Notas'}
+                    </h1>
                 </div>
 
                 <div className="p-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        {/* Selector de trimestre */}
                         <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-5 rounded-xl shadow-md border border-blue-100">
                             <label htmlFor="trimestre" className="text-lg font-bold text-blue-800 mb-3 flex items-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
@@ -199,27 +235,30 @@ const ResumenNotas = () => {
                             </select>
                         </div>
 
-                        <div className="bg-gradient-to-br from-purple-50 to-indigo-50 p-5 rounded-xl shadow-md border border-purple-100">
-                            <label htmlFor="curso" className="text-lg font-bold text-purple-800 mb-3 flex items-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 text-purple-600" viewBox="0 0 20 20" fill="currentColor">
-                                    <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0zM6 18a1 1 0 001-1v-2.065a8.935 8.935 0 00-2-.712V17a1 1 0 001 1z" />
-                                </svg>
-                                Filtrar por Curso
-                            </label>
-                            <select
-                                id="curso"
-                                value={filtroCurso}
-                                onChange={(e) => setFiltroCurso(e.target.value)}
-                                className="block w-full pl-3 pr-10 py-3 text-base bg-white border-2 border-purple-400 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition duration-200"
-                            >
-                                <option value="">Todos los cursos</option>
-                                {cursosUnicos.map((curso, index) => (
-                                    <option key={index} value={curso.id}>
-                                        {curso.nombre}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        {/* Filtro de curso solo para admin */}
+                        {rol === 'admin' && (
+                            <div className="bg-gradient-to-br from-purple-50 to-indigo-50 p-5 rounded-xl shadow-md border border-purple-100">
+                                <label htmlFor="curso" className="text-lg font-bold text-purple-800 mb-3 flex items-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 text-purple-600" viewBox="0 0 20 20" fill="currentColor">
+                                        <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0zM6 18a1 1 0 001-1v-2.065a8.935 8.935 0 00-2-.712V17a1 1 0 001 1z" />
+                                    </svg>
+                                    Filtrar por Curso
+                                </label>
+                                <select
+                                    id="curso"
+                                    value={filtroCurso}
+                                    onChange={(e) => setFiltroCurso(e.target.value)}
+                                    className="block w-full pl-3 pr-10 py-3 text-base bg-white border-2 border-purple-400 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition duration-200"
+                                >
+                                    <option value="">Todos los cursos</option>
+                                    {cursosUnicos.map((curso, index) => (
+                                        <option key={index} value={curso.id}>
+                                            {curso.nombre}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
                     </div>
 
                     {datos.length === 0 ? (
@@ -233,7 +272,9 @@ const ResumenNotas = () => {
                     ) : (
                         <>
                             <div className="mb-8">
-                                <h2 className="text-xl font-bold text-gray-800 mb-4">Gráfico de Medias</h2>
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">
+                                    {rol === 'profesor' ? 'Media de la asignatura' : 'Gráfico de Medias'}
+                                </h2>
                                 <div className="bg-white p-4 rounded-lg shadow border border-gray-200">
                                     <Bar data={chartData} options={chartOptions} />
                                 </div>
@@ -249,31 +290,52 @@ const ResumenNotas = () => {
                                             </h3>
 
                                             <div className="space-y-3">
-                                                {Object.entries(curso.materias).map(([materia, media], idx) => (
-                                                    <div key={idx} className="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
-                                                        <span className="text-gray-700 font-medium">{materia}</span>
-                                                        <span className={`px-3 py-1 font-bold rounded-full text-white ${media >= 9 ? 'bg-emerald-600' :
-                                                                media >= 7 ? 'bg-green-600' :
-                                                                    media >= 5 ? 'bg-amber-500' :
-                                                                        'bg-red-500'
+                                                {rol === 'profesor' ? (
+                                                    <div className="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
+                                                        <span className="text-gray-700 font-medium">{materiaProfesor}</span>
+                                                        <span className={`px-3 py-1 font-bold rounded-full text-white ${curso.materias[materiaProfesor] >= 9
+                                                                ? 'bg-emerald-600'
+                                                                : curso.materias[materiaProfesor] >= 7
+                                                                    ? 'bg-green-600'
+                                                                    : curso.materias[materiaProfesor] >= 5
+                                                                        ? 'bg-amber-500'
+                                                                        : 'bg-red-500'
                                                             }`}>
-                                                            {parseFloat(media).toFixed(2)}
+                                                            {parseFloat(curso.materias[materiaProfesor] || 0).toFixed(2)}
                                                         </span>
                                                     </div>
-                                                ))}
+                                                ) : (
+                                                    Object.entries(curso.materias).map(([materia, media], idx) => (
+                                                        <div key={idx} className="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
+                                                            <span className="text-gray-700 font-medium">{materia}</span>
+                                                            <span className={`px-3 py-1 font-bold rounded-full text-white ${media >= 9
+                                                                    ? 'bg-emerald-600'
+                                                                    : media >= 7
+                                                                        ? 'bg-green-600'
+                                                                        : media >= 5
+                                                                            ? 'bg-amber-500'
+                                                                            : 'bg-red-500'
+                                                                }`}>
+                                                                {parseFloat(media).toFixed(2)}
+                                                            </span>
+                                                        </div>
+                                                    ))
+                                                )}
                                             </div>
 
-                                            <div className="mt-4 pt-3 border-t-2 border-blue-100">
-                                                <div className="flex justify-between font-bold text-lg">
-                                                    <span className="text-gray-700">Promedio General:</span>
-                                                    <span className="text-blue-700">
-                                                        {(
-                                                            Object.values(curso.materias).reduce((sum, media) => sum + media, 0) /
-                                                            Object.keys(curso.materias).length
-                                                        ).toFixed(2)}
-                                                    </span>
+                                            {rol === 'admin' && (
+                                                <div className="mt-4 pt-3 border-t-2 border-blue-100">
+                                                    <div className="flex justify-between font-bold text-lg">
+                                                        <span className="text-gray-700">Promedio General:</span>
+                                                        <span className="text-blue-700">
+                                                            {(
+                                                                Object.values(curso.materias).reduce((sum, media) => sum + media, 0) /
+                                                                Object.keys(curso.materias).length
+                                                            ).toFixed(2)}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>

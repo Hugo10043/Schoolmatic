@@ -78,15 +78,6 @@ switch ($metodo) {
         // Extraer datos del token
         $rolUsuario = $datosToken['rol'];
         $idUsuario = $datosToken['sub'];
-        $profesorData = obtenerProfesorPorUsuarioId($conexion, $idUsuario);
-
-        if ($profesorData["http"] !== 200) {
-            http_response_code(404);
-            echo json_encode(["error" => "Profesor no encontrado"]);
-            exit;
-        }
-
-        $idProfesor = $profesorData["respuesta"]["datos"][0]["id"];
 
         // Si es ADMIN, crear nuevo profesor
         if ($rolUsuario === 'admin') {

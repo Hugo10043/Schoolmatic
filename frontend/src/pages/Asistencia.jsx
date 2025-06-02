@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
-import { FaCheck, FaTimes, FaExclamationTriangle, FaUserGraduate, FaCalendarAlt, FaChalkboardTeacher, FaPlus, FaSave, FaEdit, FaInfoCircle,FaBook } from "react-icons/fa";
+import { FaCheck, FaTimes, FaExclamationTriangle, FaUserGraduate, FaCalendarAlt, FaChalkboardTeacher, FaPlus, FaSave, FaEdit, FaInfoCircle, FaBook } from "react-icons/fa";
+import toast, { Toaster } from 'react-hot-toast';
 
 const Asistencia = () => {
     const [rol] = useState(localStorage.getItem("rol"));
@@ -33,7 +34,6 @@ const Asistencia = () => {
     // Lógica para Profesor
     useEffect(() => {
         if (rol === 'profesor') {
-            // Obtener clases asignadas al profesor
             fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php?clases', {
                 headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
             })
@@ -70,10 +70,10 @@ const Asistencia = () => {
             if (!res.ok) throw new Error("Error al cargar alumnos");
             const data = await res.json();
 
-            setAlumnos(data.alumnos || []); // Asegurar array vacío si no hay datos
+            setAlumnos(data.alumnos || []);
         } catch (err) {
             console.error("Error:", err);
-            setAlumnos([]); // Limpiar lista en caso de error
+            setAlumnos([]);
         }
     }, [filtros.tipo, filtros.curso, filtros.clase]);
 
@@ -81,7 +81,7 @@ const Asistencia = () => {
         if (filtros.tipo && filtros.curso && filtros.clase) {
             cargarAlumnos();
         } else {
-            setAlumnos([]); // Limpiar si faltan filtros
+            setAlumnos([]);
         }
     }, [filtros.tipo, filtros.curso, filtros.clase, cargarAlumnos]);
 
@@ -97,6 +97,7 @@ const Asistencia = () => {
     }, [rol]);
 
     const justificarFalta = async (asistenciaId, comentario) => {
+        const loadingToast = toast.loading('Enviando justificación...');
         try {
             const response = await fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
                 method: 'PUT',
@@ -113,23 +114,75 @@ const Asistencia = () => {
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || "Error del servidor");
 
-            // Recargar las asistencias del alumno
             const res = await fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
                 headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
             });
             const newData = await res.json();
 
-            // Actualizar el estado con los nuevos datos
             setMisAsistencias(newData.asistencias || []);
+
+            toast.success('Falta justificada correctamente', {
+                id: loadingToast,
+                duration: 3000,
+            });
 
         } catch (error) {
             console.error("Error:", error);
-            alert(error.message);
+            toast.error(error.message || 'Error al justificar falta', {
+                id: loadingToast,
+                duration: 4000,
+            });
         }
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+        <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8 relative">
+            {/* Componente Toaster en esquina superior derecha */}
+            <Toaster
+                position="top-right"
+                toastOptions={{
+                    className: 'font-sans text-sm',
+                    style: {
+                        borderRadius: '8px',
+                        background: '#f9fafb',
+                        color: '#374151',
+                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
+                        padding: '12px 16px',
+                        border: '1px solid #e5e7eb'
+                    },
+                    success: {
+                        iconTheme: {
+                            primary: '#10B981',
+                            secondary: '#fff',
+                        },
+                        style: {
+                            background: '#f0fdf4',
+                            border: '1px solid #bbf7d0',
+                        },
+                    },
+                    error: {
+                        iconTheme: {
+                            primary: '#EF4444',
+                            secondary: '#fff',
+                        },
+                        style: {
+                            background: '#fef2f2',
+                            border: '1px solid #fecaca',
+                        },
+                    },
+                    loading: {
+                        iconTheme: {
+                            primary: '#3B82F6',
+                            secondary: '#fff',
+                        },
+                        style: {
+                            background: '#eff6ff',
+                            border: '1px solid #bfdbfe',
+                        },
+                    }
+                }}
+            />
+
             {rol === 'profesor' ? (
                 <div className="max-w-4xl mx-auto">
                     <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-xl p-6 mb-8 shadow-xl">
@@ -229,7 +282,6 @@ const Asistencia = () => {
                                                         src={`http://localhost/Schoolmatic/backend/uploads/${alumno.foto}`}
                                                         alt={`${alumno.nombre} ${alumno.apellidos}`}
                                                         className="w-full h-full object-cover rounded-lg"
-                                                    
                                                     />
                                                 </div>
                                                 <div>
@@ -265,10 +317,10 @@ const Asistencia = () => {
                                     <div className="mt-6 flex justify-end">
                                         <button
                                             onClick={async () => {
+                                                const loadingToast = toast.loading('Guardando asistencias...');
                                                 try {
                                                     const token = localStorage.getItem("token");
 
-                                                    // Enviar todas las asistencias
                                                     await Promise.all(
                                                         Object.entries(asistenciasPendientes).map(([alumnoId, estado]) =>
                                                             fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
@@ -285,13 +337,19 @@ const Asistencia = () => {
                                                             })
                                                         ));
 
-                                                    // Actualizar la UI
                                                     setAsistenciasPendientes({});
                                                     cargarAlumnos();
-                                                    alert("Asistencias guardadas correctamente");
+
+                                                    toast.success('Asistencias guardadas correctamente', {
+                                                        id: loadingToast,
+                                                        duration: 3000,
+                                                    });
 
                                                 } catch (error) {
-                                                    alert(error);
+                                                    toast.error(error.message || "Error al guardar asistencias", {
+                                                        id: loadingToast,
+                                                        duration: 4000,
+                                                    });
                                                 }
                                             }}
                                             className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg 
@@ -440,6 +498,7 @@ const Asistencia = () => {
                     <form
                         onSubmit={async (e) => {
                             e.preventDefault();
+                            const loadingToast = toast.loading('Asignando clase...');
                             try {
                                 const res = await fetch("http://localhost/Schoolmatic/backend/api/apiAsistencia.php", {
                                     method: "POST",
@@ -456,14 +515,23 @@ const Asistencia = () => {
                                 });
                                 const data = await res.json();
                                 if (data.success) {
-                                    alert("Clase asignada correctamente");
+                                    toast.success("Clase asignada correctamente", {
+                                        id: loadingToast,
+                                        duration: 3000,
+                                    });
                                     setFiltros({ id_profesor: "", tipo: "", curso: "", clase: "" });
                                 } else {
-                                    alert(data.error || "Error al asignar clase");
+                                    toast.error(data.error || "Error al asignar clase", {
+                                        id: loadingToast,
+                                        duration: 4000,
+                                    });
                                 }
                             } catch (err) {
                                 console.error(err);
-                                alert("Error al enviar el formulario");
+                                toast.error("Error al enviar el formulario", {
+                                    id: loadingToast,
+                                    duration: 4000,
+                                });
                             }
                         }}
                         className="bg-white rounded-xl shadow-md p-6"
@@ -488,7 +556,7 @@ const Asistencia = () => {
                                             </option>
                                         ))}
                                     </select>
-                                    <FaChalkboardTeacher className="absolute right-3 top-11 text-gray-400" />
+                                    <FaChalkboardTeacher className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
                             </div>
 
@@ -509,7 +577,7 @@ const Asistencia = () => {
                                         <option value="ESO" className="p-2">ESO</option>
                                         <option value="Bachillerato" className="p-2">Bachillerato</option>
                                     </select>
-                                    <FaUserGraduate className="absolute right-3 top-11 text-gray-400" />
+                                            <FaUserGraduate className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
                             </div>
 
@@ -531,7 +599,7 @@ const Asistencia = () => {
                                             <option key={curso} value={curso} className="p-2">{curso}</option>
                                         ))}
                                     </select>
-                                    <FaBook className="absolute right-3 top-11 text-gray-400" />
+                                            <FaBook className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
                             </div>
 
@@ -553,7 +621,7 @@ const Asistencia = () => {
                                             <option key={clase} value={clase} className="p-2">Clase {clase}</option>
                                         ))}
                                     </select>
-                                    <FaPlus className="absolute right-3 top-11 text-gray-400" />
+                                            <FaPlus className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
                             </div>
                         </div>

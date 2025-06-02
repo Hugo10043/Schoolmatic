@@ -86,7 +86,7 @@ function App() {
                     Notas
                   </Link>
                 )}
-                {rol != "alumno" && (
+                {rol != "alumno" && rol != "profesor" && (
                   <Link
                     to="/resumen"
                     className="bg-white text-green-700 font-semibold px-4 py-2 rounded-xl shadow hover:bg-green-100 transition"

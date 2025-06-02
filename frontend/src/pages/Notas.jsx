@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { FaChalkboardTeacher, FaGraduationCap, FaSchool, FaUserGraduate, FaSave, FaSpinner, FaInfoCircle, FaCheck } from "react-icons/fa";
+import toast, { Toaster } from 'react-hot-toast';
 
 const Notas = () => {
     const [clases, setClases] = useState([]);
@@ -54,7 +55,7 @@ const Notas = () => {
                     setNotasTemporales(nuevasNotas);
                 } catch (error) {
                     console.error("Error:", error);
-                    alert(error.message);
+                    toast.error(error.message || "Error al cargar alumnos");
                 } finally {
                     setIsLoading(false);
                 }
@@ -99,7 +100,7 @@ const Notas = () => {
             if (!res.ok) throw new Error("Error al guardar notas");
             const data = await res.json();
 
-            setSuccessMessage(data.mensaje);
+            toast.success(data.mensaje || "Notas guardadas correctamente");
 
             // Recargar datos actualizados
             const params = new URLSearchParams(filtros);
@@ -116,11 +117,10 @@ const Notas = () => {
             setNotasTemporales(nuevasNotas);
 
         } catch (err) {
-            alert(err.message);
+            toast.error(err.message || "Error al guardar notas");
             console.error("Error:", err);
         } finally {
             setIsSaving(false);
-            setTimeout(() => setSuccessMessage(""), 3000);
         }
     };
 
@@ -144,6 +144,23 @@ const Notas = () => {
 
     return (
         <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+            <Toaster
+                position="top-right"
+                toastOptions={{
+                    className: 'font-sans',
+                    style: {
+                        borderRadius: '12px',
+                        background: '#fff',
+                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
+                    },
+                    success: {
+                        iconTheme: { primary: '#10B981', secondary: '#fff' },
+                    },
+                    error: {
+                        iconTheme: { primary: '#EF4444', secondary: '#fff' },
+                    },
+                }}
+            />
             <div className="max-w-5xl mx-auto">
                 {/* Cabecera */}
                 <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl p-6 mb-8 shadow-xl">

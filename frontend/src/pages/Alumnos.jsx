@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaUserGraduate, FaSearch, FaFilter, FaTrash, FaEdit, FaSave, FaTimes, FaPlus, FaPhone, FaIdCard, FaGraduationCap, FaSchool, FaUser } from "react-icons/fa";
+import { FaUserGraduate, FaFilter, FaTrash, FaEdit, FaSave, FaTimes, FaPlus, FaPhone, FaIdCard, FaGraduationCap, FaSchool, FaUser } from "react-icons/fa";
+import toast, { Toaster } from 'react-hot-toast';
 
 function Alumnos() {
 
@@ -159,7 +160,7 @@ function Alumnos() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Error al actualizar");
 
-            alert("¡Datos actualizados correctamente!");
+            toast.success("¡Datos actualizados correctamente!");
             setEdicion(false);
 
             // Actualizar datos
@@ -172,7 +173,7 @@ function Alumnos() {
             setFormData(refreshedData.datos[0]);
 
         } catch (err) {
-            alert(err.message);
+            toast.error(err.message || "Error al actualizar datos");
         }
     };
 
@@ -206,7 +207,7 @@ function Alumnos() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Error al agregar alumno");
 
-            alert("Alumno agregado!");
+            toast.success("Alumno agregado correctamente");
 
             // Actualizar lista
             setFiltros({
@@ -234,7 +235,7 @@ function Alumnos() {
             document.getElementById('inputFoto').value = '';
 
         } catch (err) {
-            alert(err.message);
+            toast.error(err.message || "Error al agregar alumno");
         }
     };
 
@@ -247,6 +248,29 @@ function Alumnos() {
 
     return (
         <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+            <Toaster
+                position="top-right"
+                toastOptions={{
+                    className: 'font-sans',
+                    style: {
+                        borderRadius: '12px',
+                        background: '#fff',
+                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
+                    },
+                    success: {
+                        iconTheme: {
+                            primary: '#10B981',
+                            secondary: '#fff',
+                        },
+                    },
+                    error: {
+                        iconTheme: {
+                            primary: '#EF4444',
+                            secondary: '#fff',
+                        },
+                    },
+                }}
+            />
             {usuarioRol === "admin" && (
                 <div className="max-w-7xl mx-auto">
                     <div className="flex flex-col md:flex-row justify-between items-center mb-8">

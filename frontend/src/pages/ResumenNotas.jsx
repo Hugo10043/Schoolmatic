@@ -323,19 +323,24 @@ const ResumenNotas = () => {
                                                 )}
                                             </div>
 
-                                            {rol === 'admin' && (
-                                                <div className="mt-4 pt-3 border-t-2 border-blue-100">
-                                                    <div className="flex justify-between font-bold text-lg">
-                                                        <span className="text-gray-700">Promedio General:</span>
-                                                        <span className="text-blue-700">
-                                                            {(
-                                                                Object.values(curso.materias).reduce((sum, media) => sum + media, 0) /
-                                                                Object.keys(curso.materias).length
-                                                            ).toFixed(2)}
-                                                        </span>
+                                            {rol === 'admin' && (() => {
+                                                const medias = Object.values(curso.materias)
+                                                    .map(media => parseFloat(media))
+                                                    .filter(media => !isNaN(media));
+
+                                                const promedio = medias.length > 0
+                                                    ? (medias.reduce((sum, media) => sum + media, 0) / medias.length).toFixed(2)
+                                                    : 'N/A';
+
+                                                return (
+                                                    <div className="mt-4 pt-3 border-t-2 border-blue-100">
+                                                        <div className="flex justify-between font-bold text-lg">
+                                                            <span className="text-gray-700">Promedio General:</span>
+                                                            <span className="text-blue-700">{promedio}</span>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            )}
+                                                );
+                                            })()}
                                         </div>
                                     ))}
                                 </div>

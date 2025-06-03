@@ -474,7 +474,7 @@ function Alumnos() {
                             <p className="text-gray-600 mb-2 sm:mb-0">
                                 Mostrando <span className="font-medium">{(paginaActual - 1) * alumnosPorPagina + 1}</span> -{" "}
                                 <span className="font-medium">
-                                    {Math.min(paginaActual * alumnosPorPagina, paginacion.total)}
+                                    {Math.min(paginaActual * alumnosPorPagina, paginacion.total_resultados)}
                                 </span>{" "}
                                 de <span className="font-medium">{paginacion.total}</span> alumnos
                             </p>

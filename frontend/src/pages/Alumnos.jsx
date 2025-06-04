@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaUserGraduate, FaFilter, FaTrash, FaEdit, FaSave, FaTimes, FaPlus, FaPhone, FaIdCard, FaGraduationCap, FaSchool, FaUser } from "react-icons/fa";
+import { FaUserGraduate, FaFilter, FaTrash, FaEdit, FaSave, FaPlus, FaPhone, FaIdCard, FaGraduationCap, FaSchool, FaUser } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast';
+import validarAlumno from '../validators/ValidacionAlumnos';
 
 function Alumnos() {
 
@@ -18,6 +19,8 @@ function Alumnos() {
 
     const [formData, setFormData] = useState({});
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
+
+    const [errores, setErrores] = useState({});
 
     const [nuevoAlumno, setNuevoAlumno] = useState({
         nombre: "",
@@ -184,6 +187,18 @@ function Alumnos() {
     const handleAgregarAlumno = async (e) => {
         e.preventDefault();
 
+        const nuevosErrores = validarAlumno({
+            ...nuevoAlumno,
+            foto: imagenSeleccionada
+        });
+
+        setErrores(nuevosErrores);
+
+        if (Object.keys(nuevosErrores).length > 0) {
+            toast.error("Por favor, corrija los errores en el formulario");
+            return;
+        }
+
         const formData = new FormData();
         formData.append('nombre', nuevoAlumno.nombre);
         formData.append('apellidos', nuevoAlumno.apellidos);
@@ -323,9 +338,12 @@ function Alumnos() {
                                         value={nuevoAlumno.nombre}
                                         onChange={handleInputChange}
                                         placeholder="Nombre del alumno"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.nombre ? 'border-red-500' : 'border-gray-300'
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     />
+                                    {errores.nombre && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.nombre}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -338,9 +356,12 @@ function Alumnos() {
                                         value={nuevoAlumno.apellidos}
                                         onChange={handleInputChange}
                                         placeholder="Apellidos del alumno"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.apellidos ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     />
+                                    {errores.apellidos && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.apellidos}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -353,9 +374,12 @@ function Alumnos() {
                                         value={nuevoAlumno.telefono}
                                         onChange={handleInputChange}
                                         placeholder="Teléfono de contacto"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.telefono ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     />
+                                    {errores.telefono && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.telefono}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -368,9 +392,12 @@ function Alumnos() {
                                         value={nuevoAlumno.dni}
                                         onChange={handleInputChange}
                                         placeholder="Documento de identidad"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.dni ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     />
+                                    {errores.dni && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.dni}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -389,15 +416,19 @@ function Alumnos() {
                                                 Bachillerato: ["1º", "2º"],
                                             };
                                             setCursosDisponibles(cursosPorTipo[tipo] || []);
+                                            setErrores({ ...errores, tipo: "", curso: "" });
                                         }}
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.tipo ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     >
                                         <option value="">Selecciona tipo</option>
                                         <option value="Primaria">Primaria</option>
                                         <option value="ESO">ESO</option>
                                         <option value="Bachillerato">Bachillerato</option>
                                     </select>
+                                    {errores.tipo && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.tipo}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -409,8 +440,9 @@ function Alumnos() {
                                         value={nuevoAlumno.curso}
                                         onChange={handleInputChange}
                                         disabled={!nuevoAlumno.tipo}
-                                        required
-                                        className={`w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!nuevoAlumno.tipo ? 'bg-gray-100' : ''}`}
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.curso ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!nuevoAlumno.tipo ? "bg-gray-100" : ""
+                                            }`}
                                     >
                                         <option value="">Selecciona curso</option>
                                         {cursosDisponibles.map((curso) => (
@@ -419,6 +451,9 @@ function Alumnos() {
                                             </option>
                                         ))}
                                     </select>
+                                    {errores.curso && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.curso}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -429,8 +464,8 @@ function Alumnos() {
                                         name="clase"
                                         value={nuevoAlumno.clase}
                                         onChange={handleInputChange}
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.clase ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     >
                                         <option value="">Selecciona clase</option>
                                         {["A", "B", "C", "D"].map((clase) => (
@@ -439,6 +474,9 @@ function Alumnos() {
                                             </option>
                                         ))}
                                     </select>
+                                    {errores.clase && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.clase}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -446,7 +484,8 @@ function Alumnos() {
                                         Foto del alumno
                                     </label>
                                     <div className="flex items-center">
-                                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                                        <label className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed ${errores.foto ? "border-red-500" : "border-gray-300"
+                                            } rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100`}>
                                             <div className="flex flex-col items-center justify-center pt-5 pb-6">
                                                 <FaUser className="w-8 h-8 mb-2 text-gray-400" />
                                                 <p className="text-sm text-gray-500">
@@ -462,6 +501,9 @@ function Alumnos() {
                                             />
                                         </label>
                                     </div>
+                                    {errores.foto && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.foto}</p>
+                                    )}
                                 </div>
 
                                 <div className="md:col-span-2 flex justify-end space-x-3 pt-4">

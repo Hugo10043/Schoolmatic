@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaUserTie, FaSearch, FaFilter, FaTrash, FaEdit, FaSave, FaTimes, FaPlus, FaBook, FaIdCard, FaChalkboardTeacher, FaUserGraduate } from "react-icons/fa";
+import { FaUserTie, FaFilter, FaTrash, FaEdit, FaSave, FaPlus, FaBook, FaIdCard, FaChalkboardTeacher, FaUserGraduate } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast';
+import validarProfesor from "../validators/ValidacionProfesores";
 
 function Profesores() {
     const [profesoresFiltrados, setProfesoresFiltrados] = useState([]);
@@ -13,6 +14,7 @@ function Profesores() {
     const [edicion, setEdicion] = useState(false);
     const [formData, setFormData] = useState({});
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
+    const [errores, setErrores] = useState({});
 
     const [nuevoProfesor, setNuevoProfesor] = useState({
         nombre: "",
@@ -164,8 +166,22 @@ function Profesores() {
 
     const handleAgregarProfesor = async (e) => {
         e.preventDefault();
+
+        const nuevosErrores = validarProfesor({
+            ...nuevoProfesor,
+            foto: imagenSeleccionada
+        });
+
+        setErrores(nuevosErrores);
+
+        if (Object.keys(nuevosErrores).length > 0) {
+            toast.error("Por favor, corrija los errores en el formulario");
+            return;
+        }
+
         const loadingToast = toast.loading('Agregando profesor...'); // Notificación de carga
         const formData = new FormData();
+
         formData.append('nombre', nuevoProfesor.nombre);
         formData.append('apellidos', nuevoProfesor.apellidos);
         formData.append('dni', nuevoProfesor.dni);
@@ -290,6 +306,7 @@ function Profesores() {
                                 <h3 className="text-xl font-semibold text-gray-800">Agregar Nuevo Profesor</h3>
                             </div>
                             <form onSubmit={handleAgregarProfesor} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
                                         Nombre
@@ -300,9 +317,12 @@ function Profesores() {
                                         value={nuevoProfesor.nombre}
                                         onChange={handleInputChange}
                                         placeholder="Nombre del profesor"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.nombre ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     />
+                                    {errores.nombre && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.nombre}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -315,9 +335,12 @@ function Profesores() {
                                         value={nuevoProfesor.apellidos}
                                         onChange={handleInputChange}
                                         placeholder="Apellidos del profesor"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.apellidos ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     />
+                                    {errores.apellidos && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.apellidos}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -330,9 +353,12 @@ function Profesores() {
                                         value={nuevoProfesor.dni}
                                         onChange={handleInputChange}
                                         placeholder="Documento de identidad"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.dni ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     />
+                                    {errores.dni && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.dni}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -345,9 +371,12 @@ function Profesores() {
                                         value={nuevoProfesor.materia}
                                         onChange={handleInputChange}
                                         placeholder="Materia que imparte"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.materia ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                     />
+                                    {errores.materia && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.materia}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -355,7 +384,8 @@ function Profesores() {
                                         Foto del profesor
                                     </label>
                                     <div className="flex items-center">
-                                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                                        <label className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed ${errores.foto ? "border-red-500" : "border-gray-300"
+                                            } rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100`}>
                                             <div className="flex flex-col items-center justify-center pt-5 pb-6">
                                                 <FaUserTie className="w-8 h-8 mb-2 text-gray-400" />
                                                 <p className="text-sm text-gray-500">
@@ -371,6 +401,9 @@ function Profesores() {
                                             />
                                         </label>
                                     </div>
+                                    {errores.foto && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.foto}</p>
+                                    )}
                                 </div>
 
                                 <div className="md:col-span-2 flex justify-end space-x-3 pt-4">

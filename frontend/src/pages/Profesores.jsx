@@ -282,6 +282,116 @@ function Profesores() {
                         </div>
                     </div>
 
+                    {/* Formulario para agregar nuevo profesor */}
+                    {mostrarFormulario && (
+                        <div className="bg-white rounded-xl shadow-md p-6 mb-8 transition-all duration-300">
+                            <div className="flex items-center mb-6">
+                                <FaPlus className="text-indigo-600 mr-2 text-xl" />
+                                <h3 className="text-xl font-semibold text-gray-800">Agregar Nuevo Profesor</h3>
+                            </div>
+                            <form onSubmit={handleAgregarProfesor} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Nombre
+                                    </label>
+                                    <input
+                                        name="nombre"
+                                        type="text"
+                                        value={nuevoProfesor.nombre}
+                                        onChange={handleInputChange}
+                                        placeholder="Nombre del profesor"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Apellidos
+                                    </label>
+                                    <input
+                                        name="apellidos"
+                                        type="text"
+                                        value={nuevoProfesor.apellidos}
+                                        onChange={handleInputChange}
+                                        placeholder="Apellidos del profesor"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        DNI
+                                    </label>
+                                    <input
+                                        name="dni"
+                                        type="text"
+                                        value={nuevoProfesor.dni}
+                                        onChange={handleInputChange}
+                                        placeholder="Documento de identidad"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Materia
+                                    </label>
+                                    <input
+                                        name="materia"
+                                        type="text"
+                                        value={nuevoProfesor.materia}
+                                        onChange={handleInputChange}
+                                        placeholder="Materia que imparte"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Foto del profesor
+                                    </label>
+                                    <div className="flex items-center">
+                                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                                <FaUserTie className="w-8 h-8 mb-2 text-gray-400" />
+                                                <p className="text-sm text-gray-500">
+                                                    <span className="font-semibold">Haz clic para subir</span> o arrastra una imagen
+                                                </p>
+                                            </div>
+                                            <input
+                                                id="inputFotoProfesor"
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={handleFileChange}
+                                                className="hidden"
+                                            />
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div className="md:col-span-2 flex justify-end space-x-3 pt-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMostrarFormulario(false)}
+                                        className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                    >
+                                        <FaSave className="mr-2" /> Guardar Profesor
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    )}
+
                     {/* Sección de filtros */}
                     <div className="bg-white rounded-xl shadow-md p-6 mb-8">
                         <div className="flex items-center mb-4">
@@ -440,116 +550,6 @@ function Profesores() {
                                     Siguiente
                                 </button>
                             </div>
-                        </div>
-                    )}
-
-                    {/* Formulario para agregar nuevo profesor */}
-                    {mostrarFormulario && (
-                        <div className="bg-white rounded-xl shadow-md p-6 mb-8 transition-all duration-300">
-                            <div className="flex items-center mb-6">
-                                <FaPlus className="text-indigo-600 mr-2 text-xl" />
-                                <h3 className="text-xl font-semibold text-gray-800">Agregar Nuevo Profesor</h3>
-                            </div>
-                            <form onSubmit={handleAgregarProfesor} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Nombre
-                                    </label>
-                                    <input
-                                        name="nombre"
-                                        type="text"
-                                        value={nuevoProfesor.nombre}
-                                        onChange={handleInputChange}
-                                        placeholder="Nombre del profesor"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Apellidos
-                                    </label>
-                                    <input
-                                        name="apellidos"
-                                        type="text"
-                                        value={nuevoProfesor.apellidos}
-                                        onChange={handleInputChange}
-                                        placeholder="Apellidos del profesor"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        DNI
-                                    </label>
-                                    <input
-                                        name="dni"
-                                        type="text"
-                                        value={nuevoProfesor.dni}
-                                        onChange={handleInputChange}
-                                        placeholder="Documento de identidad"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Materia
-                                    </label>
-                                    <input
-                                        name="materia"
-                                        type="text"
-                                        value={nuevoProfesor.materia}
-                                        onChange={handleInputChange}
-                                        placeholder="Materia que imparte"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Foto del profesor
-                                    </label>
-                                    <div className="flex items-center">
-                                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
-                                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                                <FaUserTie className="w-8 h-8 mb-2 text-gray-400" />
-                                                <p className="text-sm text-gray-500">
-                                                    <span className="font-semibold">Haz clic para subir</span> o arrastra una imagen
-                                                </p>
-                                            </div>
-                                            <input
-                                                id="inputFotoProfesor"
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={handleFileChange}
-                                                className="hidden"
-                                            />
-                                        </label>
-                                    </div>
-                                </div>
-
-                                <div className="md:col-span-2 flex justify-end space-x-3 pt-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => setMostrarFormulario(false)}
-                                        className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
-                                    >
-                                        Cancelar
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
-                                    >
-                                        <FaSave className="mr-2" /> Guardar Profesor
-                                    </button>
-                                </div>
-                            </form>
                         </div>
                     )}
                 </div>

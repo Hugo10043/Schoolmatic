@@ -247,7 +247,7 @@ function Alumnos() {
     if (error) return <p className="text-center text-red-500">{error}</p>;
 
     return (
-        <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+        <div className="min-h-screen py-8 px-4 sm:px-6 lg:px-8">
             <Toaster
                 position="top-right"
                 toastOptions={{

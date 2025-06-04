@@ -24,7 +24,7 @@ const Inicio = () => {
                     </div>
                     <div className="md:w-1/2 flex justify-center">
                         <div className="bg-gray-200 border-2 border-dashed rounded-xl w-full h-96 flex items-center justify-center">
-                            <span className="text-gray-500">Imagen representativa</span>
+                            <img src="" alt="" />
                         </div>
                     </div>
                 </div>

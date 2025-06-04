@@ -1,6 +1,6 @@
 # React + Vite
 
-Arreglar calendario pornerlo con el nuevo formato, validaciones de formularios y poder editar alumnos y profesores como admin.
+Implementar validaciones de formularios y poder editar alumnos y profesores como admin.
 
 Cambiar que las contraseñas y usuarios sean dni y telefono y para profesores materia y dni.
 

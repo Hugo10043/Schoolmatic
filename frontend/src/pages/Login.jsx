@@ -1,17 +1,30 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaUser, FaLock, FaEye, FaEyeSlash, FaSchool } from "react-icons/fa";
+import validarLogin from '../validators/ValidacionLogin';
 
 const Login = ({ onLogin }) => {
+
     const [credenciales, setCredenciales] = useState({
         usuario: "",
         password: ""
     });
+
     const [showPassword, setShowPassword] = useState(false);
+    const [errores, setErrores] = useState({});
     const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
+
         e.preventDefault();
+
+        const nuevosErrores = validarLogin(credenciales);
+        setErrores(nuevosErrores);
+
+        if (Object.keys(nuevosErrores).length > 0) {
+            return;
+        }
+
         try {
             const res = await fetch("http://localhost/Schoolmatic/backend/api/apiAuth.php", {
                 method: "POST",
@@ -33,9 +46,9 @@ const Login = ({ onLogin }) => {
 
             onLogin();  // Actualizar estado de autenticación
             navigate("/inicio", { replace: true });  // Forzar redirección
-            
+
         } catch (err) {
-            alert(err.message);
+            setErrores({ general: err.message });
         }
     };
 
@@ -56,6 +69,14 @@ const Login = ({ onLogin }) => {
                         <h2 className="text-2xl font-bold text-gray-800 text-center mb-8">
                             Inicia sesión en tu cuenta
                         </h2>
+
+                        {/* Mensaje de error general */}
+                        {errores.general && (
+                            <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-center">
+                                {errores.general}
+                            </div>
+                        )}
+
                         <form onSubmit={handleSubmit} className="space-y-6">
                             {/* Campo de usuario */}
                             <div>
@@ -72,10 +93,16 @@ const Login = ({ onLogin }) => {
                                         onChange={(e) =>
                                             setCredenciales({ ...credenciales, usuario: e.target.value })
                                         }
-                                        className="w-full pl-10 pr-3 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition duration-200"
+                                        className={`w-full pl-10 pr-3 py-3 rounded-lg border ${errores.usuario ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition duration-200`}
                                         placeholder="Tu nombre de usuario"
-                                        required
                                     />
+                                </div>
+                                {/* Mensaje de error con altura fija */}
+                                <div className="h-6 mt-1">
+                                    {errores.usuario && (
+                                        <p className="text-sm text-red-600">{errores.usuario}</p>
+                                    )}
                                 </div>
                             </div>
 
@@ -99,9 +126,9 @@ const Login = ({ onLogin }) => {
                                         onChange={(e) =>
                                             setCredenciales({ ...credenciales, password: e.target.value })
                                         }
-                                        className="w-full pl-10 pr-10 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition duration-200"
+                                        className={`w-full pl-10 pr-10 py-3 rounded-lg border ${errores.password ? "border-red-500" : "border-gray-300"
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition duration-200`}
                                         placeholder="••••••••"
-                                        required
                                     />
                                     <button
                                         type="button"
@@ -110,6 +137,12 @@ const Login = ({ onLogin }) => {
                                     >
                                         {showPassword ? <FaEyeSlash /> : <FaEye />}
                                     </button>
+                                </div>
+                                {/* Mensaje de error con altura fija */}
+                                <div className="h-6 mt-1">
+                                    {errores.password && (
+                                        <p className="text-sm text-red-600">{errores.password}</p>
+                                    )}
                                 </div>
                             </div>
 

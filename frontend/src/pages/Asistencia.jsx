@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { FaCheck, FaTimes, FaExclamationTriangle, FaUserGraduate, FaCalendarAlt, FaChalkboardTeacher, FaPlus, FaSave, FaEdit, FaInfoCircle, FaBook } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast';
+import { validarAsistenciaProfesor, validarJustificacionAlumno, validarAsignacionAdmin } from "../validators/ValidacionAsistencia";
 
 const Asistencia = () => {
     const [rol] = useState(localStorage.getItem("rol"));
@@ -17,6 +18,11 @@ const Asistencia = () => {
     const [profesores, setProfesores] = useState([]);
     const [fechaSeleccionada, setFechaSeleccionada] = useState(new Date().toISOString().split('T')[0]);
     const [expandedAsistencia, setExpandedAsistencia] = useState(null);
+
+    // Estados para errores
+    const [erroresProfesor, setErroresProfesor] = useState({});
+    const [erroresJustificacion, setErroresJustificacion] = useState({});
+    const [erroresAdmin, setErroresAdmin] = useState({});
 
     const cursosPorTipo = {
         "Primaria": ["1º", "2º", "3º", "4º", "5º", "6º"],
@@ -97,6 +103,13 @@ const Asistencia = () => {
     }, [rol]);
 
     const justificarFalta = async (asistenciaId, comentario) => {
+        // Validar antes de enviar
+        const nuevosErrores = validarJustificacionAlumno(comentario);
+        if (Object.keys(nuevosErrores).length > 0) {
+            setErroresJustificacion(prev => ({ ...prev, [asistenciaId]: nuevosErrores.comentario }));
+            return;
+        }
+
         const loadingToast = toast.loading('Enviando justificación...');
         try {
             const response = await fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
@@ -120,6 +133,7 @@ const Asistencia = () => {
             const newData = await res.json();
 
             setMisAsistencias(newData.asistencias || []);
+            setErroresJustificacion(prev => ({ ...prev, [asistenciaId]: null }));
 
             toast.success('Falta justificada correctamente', {
                 id: loadingToast,
@@ -135,9 +149,54 @@ const Asistencia = () => {
         }
     };
 
+    // Función para guardar asistencias con validación
+    const handleGuardarAsistencias = async () => {
+        // Validar antes de guardar
+        const nuevosErrores = validarAsistenciaProfesor(asistenciasPendientes);
+        setErroresProfesor(nuevosErrores);
+
+        if (Object.keys(nuevosErrores).length > 0) {
+            return;
+        }
+
+        const loadingToast = toast.loading('Guardando asistencias...');
+        try {
+            const token = localStorage.getItem("token");
+            await Promise.all(
+                Object.entries(asistenciasPendientes).map(([alumnoId, estado]) =>
+                    fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                            alumno_id: alumnoId,
+                            fecha: fechaSeleccionada,
+                            estado
+                        })
+                    })
+                )
+            );
+
+            setAsistenciasPendientes({});
+            cargarAlumnos();
+
+            toast.success('Asistencias guardadas correctamente', {
+                id: loadingToast,
+                duration: 3000,
+            });
+
+        } catch (error) {
+            toast.error(error.message || "Error al guardar asistencias", {
+                id: loadingToast,
+                duration: 4000,
+            });
+        }
+    };
+
     return (
         <div className="min-h-screen py-8 px-4 sm:px-6 lg:px-8 relative">
-            {/* Componente Toaster en esquina superior derecha */}
             <Toaster
                 position="top-right"
                 toastOptions={{
@@ -192,6 +251,13 @@ const Asistencia = () => {
                         </div>
                         <p className="mt-2 opacity-90">Registra la asistencia de tus estudiantes</p>
                     </div>
+
+                    {/* Mostrar error general de profesor */}
+                    {erroresProfesor.general && (
+                        <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-center">
+                            {erroresProfesor.general}
+                        </div>
+                    )}
 
                     <div className="bg-white rounded-xl shadow-md p-6 mb-8">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -316,42 +382,7 @@ const Asistencia = () => {
                                 {Object.keys(asistenciasPendientes).length > 0 && (
                                     <div className="mt-6 flex justify-end">
                                         <button
-                                            onClick={async () => {
-                                                const loadingToast = toast.loading('Guardando asistencias...');
-                                                try {
-                                                    const token = localStorage.getItem("token");
-
-                                                    await Promise.all(
-                                                        Object.entries(asistenciasPendientes).map(([alumnoId, estado]) =>
-                                                            fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
-                                                                method: 'POST',
-                                                                headers: {
-                                                                    'Content-Type': 'application/json',
-                                                                    'Authorization': `Bearer ${token}`
-                                                                },
-                                                                body: JSON.stringify({
-                                                                    alumno_id: alumnoId,
-                                                                    fecha: fechaSeleccionada,
-                                                                    estado
-                                                                })
-                                                            })
-                                                        ));
-
-                                                    setAsistenciasPendientes({});
-                                                    cargarAlumnos();
-
-                                                    toast.success('Asistencias guardadas correctamente', {
-                                                        id: loadingToast,
-                                                        duration: 3000,
-                                                    });
-
-                                                } catch (error) {
-                                                    toast.error(error.message || "Error al guardar asistencias", {
-                                                        id: loadingToast,
-                                                        duration: 4000,
-                                                    });
-                                                }
-                                            }}
+                                            onClick={handleGuardarAsistencias}
                                             className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg 
                                                 transition-colors duration-200 transform hover:scale-105 shadow-md
                                                 flex items-center gap-2"
@@ -427,10 +458,7 @@ const Asistencia = () => {
                                                 <form onSubmit={(e) => {
                                                     e.preventDefault();
                                                     const comentario = e.target.comentario.value.trim();
-                                                    if (comentario) {
-                                                        justificarFalta(asistencia.id, comentario);
-                                                        e.target.reset();
-                                                    }
+                                                    justificarFalta(asistencia.id, comentario);
                                                 }}>
                                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                                         Justificación
@@ -440,8 +468,10 @@ const Asistencia = () => {
                                                         placeholder="Explica el motivo de tu falta..."
                                                         className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                                         rows="3"
-                                                        required
                                                     />
+                                                    {erroresJustificacion[asistencia.id] && (
+                                                        <p className="mt-1 text-sm text-red-600">{erroresJustificacion[asistencia.id]}</p>
+                                                    )}
                                                     <div className="mt-3 flex justify-end">
                                                         <button
                                                             type="submit"
@@ -498,6 +528,15 @@ const Asistencia = () => {
                     <form
                         onSubmit={async (e) => {
                             e.preventDefault();
+
+                            // Validar antes de enviar
+                            const nuevosErrores = validarAsignacionAdmin(filtros);
+                            setErroresAdmin(nuevosErrores);
+
+                            if (Object.keys(nuevosErrores).length > 0) {
+                                return;
+                            }
+
                             const loadingToast = toast.loading('Asignando clase...');
                             try {
                                 const res = await fetch("http://localhost/Schoolmatic/backend/api/apiAsistencia.php", {
@@ -544,10 +583,9 @@ const Asistencia = () => {
                                 </label>
                                 <div className="relative">
                                     <select
-                                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none"
+                                        className={`w-full p-3 border ${erroresAdmin.id_profesor ? "border-red-500" : "border-gray-300"} rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none`}
                                         value={filtros.id_profesor || ""}
                                         onChange={e => setFiltros({ ...filtros, id_profesor: e.target.value })}
-                                        required
                                     >
                                         <option value="">-- Elige un profesor --</option>
                                         {profesores.map(p => (
@@ -558,6 +596,9 @@ const Asistencia = () => {
                                     </select>
                                     <FaChalkboardTeacher className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
+                                {erroresAdmin.id_profesor && (
+                                    <p className="mt-1 text-sm text-red-600">{erroresAdmin.id_profesor}</p>
+                                )}
                             </div>
 
                             {/* Select Tipo */}
@@ -567,18 +608,20 @@ const Asistencia = () => {
                                 </label>
                                 <div className="relative">
                                     <select
-                                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none"
+                                        className={`w-full p-3 border ${erroresAdmin.tipo ? "border-red-500" : "border-gray-300"} rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none`}
                                         value={filtros.tipo}
                                         onChange={e => setFiltros({ ...filtros, tipo: e.target.value })}
-                                        required
                                     >
                                         <option value="">-- Selecciona un nivel --</option>
                                         <option value="Primaria" className="p-2">Primaria</option>
                                         <option value="ESO" className="p-2">ESO</option>
                                         <option value="Bachillerato" className="p-2">Bachillerato</option>
                                     </select>
-                                            <FaUserGraduate className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                    <FaUserGraduate className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
+                                {erroresAdmin.tipo && (
+                                    <p className="mt-1 text-sm text-red-600">{erroresAdmin.tipo}</p>
+                                )}
                             </div>
 
                             {/* Select Curso */}
@@ -588,10 +631,9 @@ const Asistencia = () => {
                                 </label>
                                 <div className="relative">
                                     <select
-                                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none disabled:opacity-50"
+                                        className={`w-full p-3 border ${erroresAdmin.curso ? "border-red-500" : "border-gray-300"} rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none disabled:opacity-50`}
                                         value={filtros.curso}
                                         onChange={e => setFiltros({ ...filtros, curso: e.target.value, clase: "" })}
-                                        required
                                         disabled={!filtros.tipo}
                                     >
                                         <option value="">-- Selecciona un curso --</option>
@@ -599,8 +641,11 @@ const Asistencia = () => {
                                             <option key={curso} value={curso} className="p-2">{curso}</option>
                                         ))}
                                     </select>
-                                            <FaBook className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                    <FaBook className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
+                                {erroresAdmin.curso && (
+                                    <p className="mt-1 text-sm text-red-600">{erroresAdmin.curso}</p>
+                                )}
                             </div>
 
                             {/* Select Clase */}
@@ -610,10 +655,9 @@ const Asistencia = () => {
                                 </label>
                                 <div className="relative">
                                     <select
-                                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none disabled:opacity-50"
+                                        className={`w-full p-3 border ${erroresAdmin.clase ? "border-red-500" : "border-gray-300"} rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none disabled:opacity-50`}
                                         value={filtros.clase}
                                         onChange={e => setFiltros({ ...filtros, clase: e.target.value })}
-                                        required
                                         disabled={!filtros.curso}
                                     >
                                         <option value="">-- Selecciona una Clase --</option>
@@ -621,8 +665,11 @@ const Asistencia = () => {
                                             <option key={clase} value={clase} className="p-2">Clase {clase}</option>
                                         ))}
                                     </select>
-                                            <FaPlus className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                    <FaPlus className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
+                                {erroresAdmin.clase && (
+                                    <p className="mt-1 text-sm text-red-600">{erroresAdmin.clase}</p>
+                                )}
                             </div>
                         </div>
 

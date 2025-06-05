@@ -2,7 +2,7 @@
 import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import './App.css';
-import logo from './assets/logo.png';
+import logo from './assets/logo.jpg';
 
 import Login from './pages/Login';
 import Inicio from './pages/Inicio';
@@ -54,7 +54,7 @@ function App() {
                 <img
                   src={logo}
                   alt="Logo"
-                  className="h-14 w-14 rounded-full mr-3 object-cover border-4 border-indigo-100 shadow-lg"
+                  className="h-16 w-16 rounded-full mr-3 object-cover border-4 border-indigo-100 shadow-lg"
                 />
                 <h1 className="text-2xl font-bold tracking-wide select-none">Schoolmatic</h1>
               </div>

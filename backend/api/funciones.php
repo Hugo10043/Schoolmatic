@@ -297,8 +297,15 @@ function obtenerFotoActualAlumno($conexion, $id)
 
 function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto)
 {
-    if (is_integer($id) && trim($nombre) != "" && trim($apellidos) != "" && is_integer($telefono) && trim($dni) != "" && trim($curso) != "" && trim($tipo) != "" && trim($clase) != "" && trim($foto) != "") {
+    // Validar campos básicos
+    if (empty(trim($nombre)) || empty(trim($apellidos))) {
+        return [
+            "http" => 400,
+            "respuesta" => ["error" => "Nombre y apellidos son obligatorios"]
+        ];
+    }
 
+    try {
         $consulta = "UPDATE alumnos SET 
             nombre = ?, 
             apellidos = ?, 
@@ -311,30 +318,44 @@ function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni,
         WHERE id = ?";
 
         $sentencia = $conexionBD->prepare($consulta);
-        $sentencia->bind_param("ssisssssi", $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto, $id);
+        $sentencia->bind_param(
+            "ssisssssi", 
+            $nombre, 
+            $apellidos, 
+            $telefono, 
+            $dni, 
+            $curso, 
+            $tipo, 
+            $clase, 
+            $foto, 
+            $id
+        );
+        
         $sentencia->execute();
 
         if ($sentencia->affected_rows === 0) {
-            $salida["http"] = 400;
-            $salida["respuesta"] = ["error" => "Alumno no modificado"];
-        } else {
-            // Obtener datos actualizados
-            $consultaActualizado = "SELECT * FROM alumnos WHERE id = ?";
-            $stmtActualizado = $conexionBD->prepare($consultaActualizado);
-            $stmtActualizado->bind_param("i", $id);
-            $stmtActualizado->execute();
-            $resultadoActualizado = $stmtActualizado->get_result();
-            $alumnoActualizado = $resultadoActualizado->fetch_assoc();
-    
-            $salida["http"] = 200;
-            $salida["respuesta"] = [
-                "mensaje" => "Modificación realizada",
-                "datos" => $alumnoActualizado
+            return [
+                "http" => 400,
+                "respuesta" => ["error" => "No se realizaron cambios"]
             ];
-            $stmtActualizado->close();
         }
+
+        // Obtener datos actualizados
+        $alumnoActualizado = obtenerAlumnoPorId($conexionBD, $id)["respuesta"]["datos"];
         
-        return $salida;
+        return [
+            "http" => 200,
+            "respuesta" => [
+                "mensaje" => "Alumno actualizado",
+                "alumno" => $alumnoActualizado
+            ]
+        ];
+
+    } catch (mysqli_sql_exception $e) {
+        return [
+            "http" => 500,
+            "respuesta" => ["error" => "Error en la base de datos: " . $e->getMessage()]
+        ];
     }
 }
 

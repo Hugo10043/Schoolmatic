@@ -67,7 +67,7 @@ const Login = ({ onLogin }) => {
 
                     <div className="p-8">
                         <h2 className="text-2xl font-bold text-gray-800 text-center mb-8">
-                            Inicia sesión en tu cuenta
+                            Inicia sesión
                         </h2>
 
                         {/* Mensaje de error general */}

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaUserGraduate, FaFilter, FaTrash, FaEdit, FaSave, FaPlus, FaPhone, FaIdCard, FaGraduationCap, FaSchool, FaUser } from "react-icons/fa";
+import { FaUserGraduate, FaFilter, FaTrash, FaTimes, FaEdit, FaSave, FaPlus, FaPhone, FaIdCard, FaGraduationCap, FaSchool, FaUser } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast';
 import validarAlumno from '../validators/ValidacionAlumnos';
 
@@ -35,6 +35,20 @@ function Alumnos() {
         foto: ""
     });
 
+    const [alumnoEditando, setAlumnoEditando] = useState(null);
+    const [previewEdicion, setPreviewEdicion] = useState(null);
+    const [formularioEdicion, setFormularioEdicion] = useState({
+        id: '',
+        nombre: '',
+        apellidos: '',
+        telefono: '',
+        dni: '',
+        curso: '',
+        tipo: '',
+        clase: '',
+        foto: ''
+    });
+
     const [filtros, setFiltros] = useState({
         nombre: "",
         apellidos: "",
@@ -45,7 +59,7 @@ function Alumnos() {
 
     const [imagenSeleccionada, setImagenSeleccionada] = useState(null);
     const [cursosDisponibles, setCursosDisponibles] = useState([]);
-    
+
     const [paginaActual, setPaginaActual] = useState(1);
     const alumnosPorPagina = 6;
 
@@ -148,6 +162,81 @@ function Alumnos() {
         setFormData(originalData);
         setPreviewURL(null);
         setImagenSeleccionada(null);
+    };
+
+    const iniciarEdicion = (alumno) => {
+        setAlumnoEditando(alumno.id);
+        setFormularioEdicion({
+            id: alumno.id,
+            nombre: alumno.nombre,
+            apellidos: alumno.apellidos,
+            telefono: alumno.telefono,
+            dni: alumno.dni,
+            curso: alumno.curso,
+            tipo: alumno.tipo,
+            clase: alumno.clase,
+            foto: alumno.foto
+        });
+        setPreviewEdicion(`http://localhost/Schoolmatic/backend/uploads/${alumno.foto}`);
+    };
+
+    const handleChangeEdicion = (e) => {
+        const { name, value } = e.target;
+        setFormularioEdicion(prev => ({ ...prev, [name]: value }));
+    };
+
+    // Función para manejar imagen en edición
+    const handleImagenEdicion = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const objectUrl = URL.createObjectURL(file);
+            setPreviewEdicion(objectUrl);
+        }
+    };
+
+    const guardarEdicion = async () => {
+        try {
+            const token = localStorage.getItem("token");
+            const formData = new FormData();
+
+            formData.append('id', formularioEdicion.id);
+            formData.append('nombre', formularioEdicion.nombre);
+            formData.append('apellidos', formularioEdicion.apellidos);
+            formData.append('telefono', formularioEdicion.telefono);
+            formData.append('dni', formularioEdicion.dni);
+            formData.append('curso', formularioEdicion.curso);
+            formData.append('tipo', formularioEdicion.tipo);
+            formData.append('clase', formularioEdicion.clase);
+
+
+            // Agregar nueva imagen si se seleccionó
+            const inputFile = document.getElementById('fotoEdicion');
+            if (inputFile.files[0]) {
+                formData.append('foto', inputFile.files[0]);
+            }
+
+            const res = await fetch(
+                `http://localhost/Schoolmatic/backend/api/apiAlumno.php?id=${formularioEdicion.id}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: formData
+                }
+            );
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Error al actualizar alumno");
+
+            toast.success("Alumno actualizado correctamente");
+            setAlumnoEditando(null);
+            // Actualizar lista
+            await fetchAlumnos(new AbortController());
+
+        } catch (err) {
+            toast.error(err.message || "Error al actualizar alumno");
+        }
     };
 
     const handleFileChange = (e) => {
@@ -713,7 +802,10 @@ function Alumnos() {
                                         </div>
                                     </div>
                                     <div className="bg-gray-50 px-6 py-3 flex justify-end">
-                                        <button className="text-indigo-600 hover:text-indigo-800 font-medium flex items-center">
+                                        <button
+                                            onClick={() => iniciarEdicion(alumno)}
+                                            className="text-indigo-600 hover:text-indigo-800 font-medium flex items-center"
+                                        >
                                             <FaEdit className="mr-1" /> Editar
                                         </button>
                                     </div>
@@ -783,6 +875,190 @@ function Alumnos() {
                                 >
                                     Siguiente
                                 </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {alumnoEditando && (
+                        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                            <div className="bg-white rounded-xl shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+                                <div className="p-6">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <h3 className="text-xl font-semibold text-gray-800">Editar Alumno</h3>
+                                        <button
+                                            onClick={() => setAlumnoEditando(null)}
+                                            className="text-gray-500 hover:text-gray-700 text-xl"
+                                        >
+                                            <FaTimes />
+                                        </button>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Nombre
+                                            </label>
+                                            <input
+                                                name="nombre"
+                                                type="text"
+                                                value={formularioEdicion.nombre}
+                                                onChange={handleChangeEdicion}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Apellidos
+                                            </label>
+                                            <input
+                                                name="apellidos"
+                                                type="text"
+                                                value={formularioEdicion.apellidos}
+                                                onChange={handleChangeEdicion}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Teléfono
+                                            </label>
+                                            <input
+                                                name="telefono"
+                                                type="tel"
+                                                value={formularioEdicion.telefono}
+                                                onChange={handleChangeEdicion}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                DNI
+                                            </label>
+                                            <input
+                                                name="dni"
+                                                type="text"
+                                                value={formularioEdicion.dni}
+                                                onChange={handleChangeEdicion}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Tipo de estudio
+                                            </label>
+                                            <select
+                                                name="tipo"
+                                                value={formularioEdicion.tipo}
+                                                onChange={(e) => {
+                                                    const tipo = e.target.value;
+                                                    setFormularioEdicion(prev => ({ ...prev, tipo, curso: "" }));
+                                                    const cursosPorTipo = {
+                                                        Primaria: ["1º", "2º", "3º", "4º", "5º", "6º"],
+                                                        ESO: ["1º", "2º", "3º", "4º"],
+                                                        Bachillerato: ["1º", "2º"],
+                                                    };
+                                                    setCursosDisponibles(cursosPorTipo[tipo] || []);
+                                                }}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            >
+                                                <option value="">Selecciona tipo</option>
+                                                <option value="Primaria">Primaria</option>
+                                                <option value="ESO">ESO</option>
+                                                <option value="Bachillerato">Bachillerato</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Curso
+                                            </label>
+                                            <select
+                                                name="curso"
+                                                value={formularioEdicion.curso}
+                                                onChange={handleChangeEdicion}
+                                                disabled={!formularioEdicion.tipo}
+                                                className={`w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!formularioEdicion.tipo ? 'bg-gray-100' : ''}`}
+                                            >
+                                                <option value="">Selecciona curso</option>
+                                                {cursosDisponibles.map((curso) => (
+                                                    <option key={curso} value={curso}>
+                                                        {curso}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Clase
+                                            </label>
+                                            <select
+                                                name="clase"
+                                                value={formularioEdicion.clase}
+                                                onChange={handleChangeEdicion}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            >
+                                                <option value="">Selecciona clase</option>
+                                                {["A", "B", "C", "D"].map((clase) => (
+                                                    <option key={clase} value={clase}>
+                                                        {clase}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div className="md:col-span-2">
+                                            <label className="block text-sm font-medium text-gray-700 mb-3">
+                                                Foto del Alumno
+                                            </label>
+                                            <div className="flex justify-center">
+                                                <label className="relative w-40 h-40 rounded-full border-2 border-dashed cursor-pointer overflow-hidden">
+                                                    {previewEdicion ? (
+                                                        <img
+                                                            src={previewEdicion}
+                                                            alt="Preview"
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex flex-col items-center justify-center h-full">
+                                                            <FaUser className="w-10 h-10 text-gray-400" />
+                                                            <span className="text-xs text-gray-500 mt-2">Haz clic para cambiar</span>
+                                                        </div>
+                                                    )}
+                                                    <input
+                                                        id="fotoEdicion"
+                                                        type="file"
+                                                        accept="image/*"
+                                                        onChange={handleImagenEdicion}
+                                                        className="hidden"
+                                                    />
+                                                    <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                                        <FaEdit className="text-white text-xl" />
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-end space-x-3 mt-6">
+                                        <button
+                                            onClick={() => setAlumnoEditando(null)}
+                                            className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                                        >
+                                            Cancelar
+                                        </button>
+                                        <button
+                                            onClick={guardarEdicion}
+                                            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                        >
+                                            <FaSave className="mr-2" /> Guardar Cambios
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     )}

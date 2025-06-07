@@ -137,6 +137,18 @@ switch ($metodo) {
             $archivo = $_FILES['foto'] ?? null;
 
             try {
+                $stmt = $conexion->prepare("SELECT id FROM profesores WHERE usuario_id = ?");
+                $stmt->bind_param("i", $idUsuario);
+                $stmt->execute();
+                $result = $stmt->get_result();
+                
+                if ($result->num_rows === 0) {
+                    throw new Exception("Profesor no encontrado");
+                }
+
+                $profesor = $result->fetch_assoc();
+                $idProfesor = $profesor['id'];
+
                 $camposRequeridos = ['nombre', 'apellidos', 'materia'];
                 foreach ($camposRequeridos as $campo) {
                     if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {

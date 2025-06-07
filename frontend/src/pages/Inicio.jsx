@@ -1,5 +1,10 @@
 import { FaUserGraduate, FaChalkboardTeacher, FaChartLine, FaBook, FaUsers, FaCalendarAlt, FaComments, FaMobileAlt } from "react-icons/fa";
 
+import secretaria from '../assets/secretaria.jpg';
+import mariaImg from '../assets/testimonios/maria.webp';
+import carlosImg from '../assets/testimonios/carlos.jpg';
+import anaImg from '../assets/testimonios/ana.jpg';
+
 const Inicio = () => {
     return (
         <div className="min-h-screen bg-gradient-to-b from-blue-50 to-indigo-50">
@@ -23,8 +28,12 @@ const Inicio = () => {
                         </div>
                     </div>
                     <div className="md:w-1/2 flex justify-center">
-                        <div className="bg-gray-200 border-2 border-dashed rounded-xl w-full h-96 flex items-center justify-center">
-                            <img src="" alt="" />
+                        <div className="rounded-xl overflow-hidden w-full h-96 shadow-lg">
+                            <img
+                                src={secretaria}
+                                alt="Secretaria"
+                                className="w-full h-full object-cover"
+                            />
                         </div>
                     </div>
                 </div>
@@ -161,7 +170,11 @@ const Inicio = () => {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         <div className="bg-gray-50 p-8 rounded-xl shadow-sm">
                             <div className="flex items-center mb-6">
-                                <div className="bg-gray-200 border-2 border-dashed rounded-full w-16 h-16"></div>
+                                <img
+                                    src={mariaImg}
+                                    alt="María López"
+                                    className="rounded-full w-20 h-20 object-cover"
+                                />
                                 <div className="ml-4">
                                     <h4 className="font-bold text-gray-800">María López</h4>
                                     <p className="text-gray-600">Directora, Colegio San José</p>
@@ -176,7 +189,11 @@ const Inicio = () => {
 
                         <div className="bg-gray-50 p-8 rounded-xl shadow-sm">
                             <div className="flex items-center mb-6">
-                                <div className="bg-gray-200 border-2 border-dashed rounded-full w-16 h-16"></div>
+                                <img
+                                    src={carlosImg}
+                                    alt="Carlos Martínez"
+                                    className="rounded-full w-20 h-20 object-cover"
+                                />
                                 <div className="ml-4">
                                     <h4 className="font-bold text-gray-800">Carlos Martínez</h4>
                                     <p className="text-gray-600">Profesor de Matemáticas</p>
@@ -191,7 +208,11 @@ const Inicio = () => {
 
                         <div className="bg-gray-50 p-8 rounded-xl shadow-sm">
                             <div className="flex items-center mb-6">
-                                <div className="bg-gray-200 border-2 border-dashed rounded-full w-16 h-16"></div>
+                                <img
+                                    src={anaImg}
+                                    alt="Ana Torres"
+                                    className="rounded-full w-20 h-20 object-cover"
+                                />
                                 <div className="ml-4">
                                     <h4 className="font-bold text-gray-800">Ana Torres</h4>
                                     <p className="text-gray-600">Madre de estudiante</p>

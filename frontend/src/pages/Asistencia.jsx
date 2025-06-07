@@ -63,33 +63,44 @@ const Asistencia = () => {
             const params = new URLSearchParams({
                 tipo: filtros.tipo,
                 curso: filtros.curso,
-                clase: filtros.clase
+                clase: filtros.clase,
+                fecha: fechaSeleccionada
             });
 
             const res = await fetch(
                 `http://localhost/Schoolmatic/backend/api/apiAsistencia.php?${params}`,
-                {
-                    headers: { Authorization: `Bearer ${token}` }
-                }
+                { headers: { Authorization: `Bearer ${token}` } }
             );
 
             if (!res.ok) throw new Error("Error al cargar alumnos");
             const data = await res.json();
 
             setAlumnos(data.alumnos || []);
+
+            // Inicializar asistencias pendientes con valores existentes
+            const asistenciasIniciales = {};
+            data.alumnos.forEach(alumno => {
+                if (alumno.estado_existente) {
+                    asistenciasIniciales[alumno.id] = alumno.estado_existente;
+                }
+            });
+            setAsistenciasPendientes(asistenciasIniciales);
+
         } catch (err) {
             console.error("Error:", err);
             setAlumnos([]);
+            setAsistenciasPendientes({});
         }
-    }, [filtros.tipo, filtros.curso, filtros.clase]);
+    }, [filtros.tipo, filtros.curso, filtros.clase, fechaSeleccionada]);
 
     useEffect(() => {
         if (filtros.tipo && filtros.curso && filtros.clase) {
             cargarAlumnos();
         } else {
             setAlumnos([]);
+            setAsistenciasPendientes({});
         }
-    }, [filtros.tipo, filtros.curso, filtros.clase, cargarAlumnos]);
+    }, [filtros.tipo, filtros.curso, filtros.clase, fechaSeleccionada, cargarAlumnos]);
 
     // Lógica para Alumno
     useEffect(() => {
@@ -277,7 +288,7 @@ const Asistencia = () => {
                             {/* Tipo */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Nivel
+                                    Nivel educativo
                                 </label>
                                 <select
                                     onChange={e => setFiltros({ tipo: e.target.value, curso: "", clase: "" })}
@@ -368,7 +379,11 @@ const Asistencia = () => {
                                                             ...prev,
                                                             [alumno.id]: estado.valor
                                                         }))}
-                                                        className={`flex items-center justify-center w-10 h-10 rounded-full text-white ${estado.color} ${asistenciasPendientes[alumno.id] === estado.valor ? 'ring-2 ring-offset-2 ring-blue-500' : 'opacity-70 hover:opacity-100'}`}
+                                                        className={`flex items-center justify-center w-10 h-10 rounded-full text-white ${estado.color} ${
+                                                            asistenciasPendientes[alumno.id] === estado.valor
+                                                                ? 'ring-2 ring-offset-2 ring-blue-500 scale-110'
+                                                                : 'opacity-80 hover:opacity-100'
+                                                            } transition-all duration-200`}
                                                         title={estado.valor}
                                                     >
                                                         {estado.icono}

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaUserTie, FaFilter, FaTrash, FaEdit, FaSave, FaPlus, FaBook, FaIdCard, FaChalkboardTeacher, FaUserGraduate } from "react-icons/fa";
+import { FaUserTie, FaFilter, FaTrash, FaEdit, FaSave, FaPlus, FaUser, FaBook, FaIdCard, FaChalkboardTeacher, FaUserGraduate } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast';
 import validarProfesor from "../validators/ValidacionProfesores";
 
@@ -15,6 +15,8 @@ function Profesores() {
     const [formData, setFormData] = useState({});
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
     const [errores, setErrores] = useState({});
+    const [previewURL, setPreviewURL] = useState(null);
+    const [originalData, setOriginalData] = useState({});
 
     const [nuevoProfesor, setNuevoProfesor] = useState({
         nombre: "",
@@ -104,9 +106,25 @@ function Profesores() {
         return () => abortController.abort();
     }, [fetchProfesores]);
 
+    const handleCancelarEdicion = () => {
+        setEdicion(false);
+        setFormData(originalData);
+        setPreviewURL(null);
+        setImagenSeleccionada(null);
+    };
+
     const handleFileChange = (e) => {
         const file = e.target.files[0];
-        if (file) setImagenSeleccionada(file);
+        if (file) {
+            setImagenSeleccionada(file);
+
+            // Crear URL para previsualización
+            const objectUrl = URL.createObjectURL(file);
+            setPreviewURL(objectUrl);
+        } else {
+            setImagenSeleccionada(null);
+            setPreviewURL(null);
+        }
     };
 
     const handleUpdate = async (e) => {
@@ -217,7 +235,8 @@ function Profesores() {
                 foto: "default.png"
             });
             setImagenSeleccionada(null);
-            document.getElementById('inputFotoProfesor').value = '';
+            setPreviewURL(null);
+            document.getElementById('inputFoto').value = '';
             setPaginaActual(1);
 
         } catch (err) {
@@ -379,31 +398,49 @@ function Profesores() {
                                     )}
                                 </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Foto del profesor
+                                <div className="md:col-span-2 flex flex-col items-center">
+                                    <label className="block text-sm font-medium text-gray-700 mb-3">
+                                        Foto del Profesor
                                     </label>
-                                    <div className="flex items-center">
-                                        <label className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed ${errores.foto ? "border-red-500" : "border-gray-300"
-                                            } rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100`}>
-                                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                                <FaUserTie className="w-8 h-8 mb-2 text-gray-400" />
-                                                <p className="text-sm text-gray-500">
-                                                    <span className="font-semibold">Haz clic para subir</span> o arrastra una imagen
-                                                </p>
-                                            </div>
+                                    <div className="flex flex-col items-center">
+                                        <label
+                                            className={`relative flex items-center justify-center w-40 h-40 rounded-full border-2 border-dashed cursor-pointer ${errores.foto ? 'border-red-500' : 'border-gray-300 hover:border-indigo-600'}`}
+                                            style={{ overflow: 'hidden' }}
+                                        >
+                                            {previewURL ? (
+                                                <img
+                                                    src={previewURL}
+                                                    alt="Preview"
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="flex flex-col items-center justify-center">
+                                                    <FaUser className="w-10 h-10 text-gray-400" />
+                                                    <span className="text-xs text-gray-500 mt-2">Haz clic para subir</span>
+                                                </div>
+                                            )}
+
                                             <input
-                                                id="inputFotoProfesor"
+                                                id="inputFoto"
                                                 type="file"
                                                 accept="image/*"
                                                 onChange={handleFileChange}
                                                 className="hidden"
                                             />
+
+                                            <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                                <FaEdit className="text-white text-xl" />
+                                            </div>
                                         </label>
+
+                                        {errores.foto && (
+                                            <p className="mt-2 text-sm text-red-600">{errores.foto}</p>
+                                        )}
+
+                                        <p className="mt-3 text-sm text-gray-500 text-center">
+                                            Haz clic en la imagen para cambiar la foto
+                                        </p>
                                     </div>
-                                    {errores.foto && (
-                                        <p className="mt-1 text-sm text-red-600">{errores.foto}</p>
-                                    )}
                                 </div>
 
                                 <div className="md:col-span-2 flex justify-end space-x-3 pt-4">
@@ -669,26 +706,66 @@ function Profesores() {
                                     </div>
 
                                     <div className="md:col-span-2">
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        <label className="block text-sm font-medium text-gray-700 mb-3">
                                             Foto de perfil
                                         </label>
-                                        <div className="flex items-center">
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={(e) => setImagenSeleccionada(e.target.files[0])}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                disabled={!edicion}
-                                            />
+                                        <div className="flex flex-col items-center">
+                                            <label
+                                                className={`relative flex items-center justify-center w-40 h-40 rounded-full border-2 border-dashed cursor-pointer ${!edicion ? 'opacity-50 cursor-not-allowed' : 'hover:border-indigo-600'} ${errores.foto ? 'border-red-500' : 'border-gray-300'}`}
+                                                style={{ overflow: 'hidden' }}
+                                            >
+                                                {/* Preview de la imagen (actual o nueva) */}
+                                                {previewURL ? (
+                                                    <img
+                                                        src={previewURL}
+                                                        alt="Preview"
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : formData.foto ? (
+                                                    <img
+                                                        src={`http://localhost/Schoolmatic/backend/uploads/${formData.foto}`}
+                                                        alt="Current"
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="flex flex-col items-center justify-center">
+                                                        <FaUser className="w-10 h-10 text-gray-400" />
+                                                        <span className="text-xs text-gray-500 mt-2">Haz clic para subir</span>
+                                                    </div>
+                                                )}
+
+                                                {/* Input de archivo oculto */}
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={handleFileChange}
+                                                    className="hidden"
+                                                    disabled={!edicion}
+                                                />
+
+                                                {/* Indicador de edición */}
+                                                {edicion && (
+                                                    <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                                        <FaEdit className="text-white text-xl" />
+                                                    </div>
+                                                )}
+                                            </label>
+
+                                            {edicion && (
+                                                <p className="mt-3 text-sm text-gray-500 text-center">
+                                                    Haz clic en la imagen para cambiar tu foto de perfil
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
+
                                 </div>
 
                                 {edicion ? (
                                     <div className="flex justify-end space-x-3 pt-4">
                                         <button
                                             type="button"
-                                            onClick={() => setEdicion(false)}
+                                            onClick={handleCancelarEdicion} // Usar la nueva función
                                             className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
                                         >
                                             Cancelar
@@ -704,7 +781,11 @@ function Profesores() {
                                     <div className="flex justify-end pt-4">
                                         <button
                                             type="button"
-                                            onClick={() => setEdicion(true)}
+                                            onClick={() => {
+                                                setEdicion(true);
+                                                // Guardar los datos actuales como originales al iniciar edición
+                                                setOriginalData(formData);
+                                            }}
                                             className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
                                         >
                                             <FaEdit className="mr-2" /> Editar Datos

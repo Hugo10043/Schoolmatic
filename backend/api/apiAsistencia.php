@@ -62,20 +62,31 @@ switch ($metodo) {
             
             // Obtener alumnos por filtro
             if (isset($_GET['tipo'], $_GET['curso'], $_GET['clase'])) {
+                $fecha = isset($_GET['fecha']) ? $_GET['fecha'] : date('Y-m-d');
                 $stmt = $conexion->prepare("
-                    SELECT a.id, a.nombre, a.apellidos, a.dni, a.foto
-                    FROM alumnos a
-                    WHERE a.tipo = ? 
-                    AND a.curso = ? 
-                    AND a.clase = ?
-                ");
-                $stmt->bind_param("sss", $_GET['tipo'], $_GET['curso'], $_GET['clase']);
+                SELECT 
+                    a.id, 
+                    a.nombre, 
+                    a.apellidos, 
+                    a.dni, 
+                    a.foto,
+                    asis.estado AS estado_existente
+                FROM alumnos a
+                LEFT JOIN asistencias asis 
+                    ON a.id = asis.id_alumno 
+                    AND asis.fecha = ?
+                WHERE a.tipo = ? 
+                AND a.curso = ? 
+                AND a.clase = ?
+            ");
+
+                $stmt->bind_param("ssss", $fecha, $_GET['tipo'], $_GET['curso'], $_GET['clase']);
                 $stmt->execute();
                 $result = $stmt->get_result();
-                
+
                 echo json_encode([
                     "alumnos" => $result->fetch_all(MYSQLI_ASSOC),
-                    "fecha" => date('Y-m-d') // Fecha actual para el registro
+                    "fecha" => $fecha
                 ]);
             }
         } elseif ($datosToken['rol'] === 'alumno') {

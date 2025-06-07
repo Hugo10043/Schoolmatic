@@ -335,7 +335,7 @@ const ResumenNotas = () => {
                                                 return (
                                                     <div className="mt-4 pt-3 border-t-2 border-blue-100">
                                                         <div className="flex justify-between font-bold text-lg">
-                                                            <span className="text-gray-700">Promedio General:</span>
+                                                            <span className="text-gray-700">Media General:</span>
                                                             <span className="text-blue-700">{promedio}</span>
                                                         </div>
                                                     </div>

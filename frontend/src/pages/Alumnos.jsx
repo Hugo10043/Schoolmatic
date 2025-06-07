@@ -21,6 +21,8 @@ function Alumnos() {
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
 
     const [errores, setErrores] = useState({});
+    const [previewURL, setPreviewURL] = useState(null);
+    const [originalData, setOriginalData] = useState({});
 
     const [nuevoAlumno, setNuevoAlumno] = useState({
         nombre: "",
@@ -110,6 +112,17 @@ function Alumnos() {
                     clase: alumno.clase,
                     foto: alumno.foto
                 });
+                setOriginalData({ // Guardar datos originales
+                    id: alumno.id,
+                    nombre: alumno.nombre,
+                    apellidos: alumno.apellidos,
+                    telefono: alumno.telefono,
+                    dni: alumno.dni,
+                    curso: alumno.curso,
+                    tipo: alumno.tipo,
+                    clase: alumno.clase,
+                    foto: alumno.foto
+                });
             }
 
         } catch (err) {
@@ -130,10 +143,24 @@ function Alumnos() {
         return () => abortController.abort();
     }, [fetchAlumnos]);
 
+    const handleCancelarEdicion = () => {
+        setEdicion(false);
+        setFormData(originalData);
+        setPreviewURL(null);
+        setImagenSeleccionada(null);
+    };
+
     const handleFileChange = (e) => {
         const file = e.target.files[0];
         if (file) {
             setImagenSeleccionada(file);
+
+            // Crear URL para previsualización
+            const objectUrl = URL.createObjectURL(file);
+            setPreviewURL(objectUrl);
+        } else {
+            setImagenSeleccionada(null);
+            setPreviewURL(null);
         }
     };
 
@@ -247,6 +274,7 @@ function Alumnos() {
                 foto: ""
             });
             setImagenSeleccionada(null);
+            setPreviewURL(null);
             document.getElementById('inputFoto').value = '';
 
         } catch (err) {
@@ -479,19 +507,28 @@ function Alumnos() {
                                     )}
                                 </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Foto del alumno
+                                <div className="md:col-span-2 flex flex-col items-center">
+                                    <label className="block text-sm font-medium text-gray-700 mb-3">
+                                        Foto del Alumno
                                     </label>
-                                    <div className="flex items-center">
-                                        <label className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed ${errores.foto ? "border-red-500" : "border-gray-300"
-                                            } rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100`}>
-                                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                                <FaUser className="w-8 h-8 mb-2 text-gray-400" />
-                                                <p className="text-sm text-gray-500">
-                                                    <span className="font-semibold">Haz clic para subir</span> o arrastra una imagen
-                                                </p>
-                                            </div>
+                                    <div className="flex flex-col items-center">
+                                        <label
+                                            className={`relative flex items-center justify-center w-40 h-40 rounded-full border-2 border-dashed cursor-pointer ${errores.foto ? 'border-red-500' : 'border-gray-300 hover:border-indigo-600'}`}
+                                            style={{ overflow: 'hidden' }}
+                                        >
+                                            {previewURL ? (
+                                                <img
+                                                    src={previewURL}
+                                                    alt="Preview"
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="flex flex-col items-center justify-center">
+                                                    <FaUser className="w-10 h-10 text-gray-400" />
+                                                    <span className="text-xs text-gray-500 mt-2">Haz clic para subir</span>
+                                                </div>
+                                            )}
+
                                             <input
                                                 id="inputFoto"
                                                 type="file"
@@ -499,17 +536,29 @@ function Alumnos() {
                                                 onChange={handleFileChange}
                                                 className="hidden"
                                             />
+
+                                            <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                                <FaEdit className="text-white text-xl" />
+                                            </div>
                                         </label>
+
+                                        {errores.foto && (
+                                            <p className="mt-2 text-sm text-red-600">{errores.foto}</p>
+                                        )}
+
+                                        <p className="mt-3 text-sm text-gray-500 text-center">
+                                            Haz clic en la imagen para cambiar la foto
+                                        </p>
                                     </div>
-                                    {errores.foto && (
-                                        <p className="mt-1 text-sm text-red-600">{errores.foto}</p>
-                                    )}
                                 </div>
 
                                 <div className="md:col-span-2 flex justify-end space-x-3 pt-4">
                                     <button
                                         type="button"
-                                        onClick={() => setMostrarFormulario(false)}
+                                        onClick={() => {
+                                            setMostrarFormulario(false);
+                                            setPreviewURL(null);
+                                        }}
                                         className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
                                     >
                                         Cancelar
@@ -885,7 +934,7 @@ function Alumnos() {
                                     <div className="flex justify-end space-x-3 pt-4">
                                         <button
                                             type="button"
-                                            onClick={() => setEdicion(false)}
+                                            onClick={handleCancelarEdicion}
                                             className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
                                         >
                                             Cancelar
@@ -901,7 +950,10 @@ function Alumnos() {
                                     <div className="flex justify-end pt-4">
                                         <button
                                             type="button"
-                                            onClick={() => setEdicion(true)}
+                                            onClick={() => {
+                                                setEdicion(true);
+                                                setOriginalData(formData); // Guardar datos actuales como originales
+                                            }}
                                             className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
                                         >
                                             <FaEdit className="mr-2" /> Editar Datos

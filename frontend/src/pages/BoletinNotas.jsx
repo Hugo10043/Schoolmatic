@@ -252,7 +252,7 @@ const BoletinNotas = () => {
                                 <p className="text-4xl font-bold text-emerald-600">{promedios.q1.toFixed(1)}</p>
                                 <div className="text-right">
                                     <span className="inline-block px-2 py-1 text-xs font-medium rounded-full bg-emerald-100 text-emerald-800">
-                                        Promedio
+                                        Media
                                     </span>
                                 </div>
                             </div>
@@ -264,7 +264,7 @@ const BoletinNotas = () => {
                                 <p className="text-4xl font-bold text-indigo-600">{promedios.q2.toFixed(1)}</p>
                                 <div className="text-right">
                                     <span className="inline-block px-2 py-1 text-xs font-medium rounded-full bg-indigo-100 text-indigo-800">
-                                        Promedio
+                                        Media
                                     </span>
                                 </div>
                             </div>
@@ -276,7 +276,7 @@ const BoletinNotas = () => {
                                 <p className="text-4xl font-bold text-amber-600">{promedios.q3.toFixed(1)}</p>
                                 <div className="text-right">
                                     <span className="inline-block px-2 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-800">
-                                        Promedio
+                                        Media
                                     </span>
                                 </div>
                             </div>
@@ -308,7 +308,7 @@ const BoletinNotas = () => {
                                         3er Trimestre
                                     </th>
                                     <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Promedio
+                                        Media
                                     </th>
                                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Profesor(es)
@@ -358,7 +358,7 @@ const BoletinNotas = () => {
                             </tbody>
                             <tfoot className="bg-gray-100 font-bold">
                                 <tr>
-                                    <td className="px-6 py-3 whitespace-nowrap text-sm text-gray-800">Promedio General</td>
+                                    <td className="px-6 py-3 whitespace-nowrap text-sm text-gray-800">Media General</td>
                                     <td className="px-6 py-3 whitespace-nowrap text-center text-sm text-blue-600">{promedios.q1.toFixed(1)}</td>
                                     <td className="px-6 py-3 whitespace-nowrap text-center text-sm text-blue-600">{promedios.q2.toFixed(1)}</td>
                                     <td className="px-6 py-3 whitespace-nowrap text-center text-sm text-blue-600">{promedios.q3.toFixed(1)}</td>

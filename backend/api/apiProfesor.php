@@ -83,52 +83,100 @@ switch ($metodo) {
         if ($rolUsuario === 'admin') {
             $datos = $_POST;
             $archivo = $_FILES['foto'] ?? null;
-
-            try {
-                $camposRequeridos = ['nombre', 'apellidos', 'dni', 'materia'];
-                foreach ($camposRequeridos as $campo) {
-                    if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
-                        throw new Exception("Falta el campo: $campo");
+            
+            if (isset($datos['id']) && !empty($datos['id'])) {
+                $id = $datos['id'];
+                $nombreArchivo = obtenerFotoActualProfesor($conexion, $id);
+    
+                try {
+                    // Procesar la nueva imagen si se ha enviado
+                    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+                        $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
+                        $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
+    
+                        if (!in_array(strtolower($extension), $extensionesPermitidas)) {
+                            throw new Exception("Formato de imagen no válido");
+                        }
+    
+                        if ($archivo['size'] > 2 * 1024 * 1024) {
+                            throw new Exception("La imagen es demasiado grande (máx 2MB)");
+                        }
+    
+                        $nombreArchivo = uniqid('profesor_') . '.' . $extension;
+                        $rutaDestino = "../uploads/" . $nombreArchivo;
+    
+                        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+                            throw new Exception("Error al subir la imagen");
+                        }
+                    }
+    
+                    // Llamar a la función de modificar
+                    $resultado = modificarProfesor(
+                        $conexion,
+                        $id,
+                        $datos['nombre'],
+                        $datos['apellidos'],
+                        $datos['dni'],
+                        $datos['materia'],
+                        $nombreArchivo
+                    );
+    
+                        echo json_encode($resultado["respuesta"]);
+                        http_response_code($resultado["http"]);
+    
+                    } catch (Exception $e) {
+                        http_response_code(400);
+                        echo json_encode(["error" => $e->getMessage()]);
                     }
                 }
-
-                $nombreArchivo = 'default.png';
-                if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
-                    $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
-                    $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
-
-                    if (!in_array(strtolower($extension), $extensionesPermitidas)) {
-                        throw new Exception("Formato de imagen no válido");
+            else {
+                try {
+                    $camposRequeridos = ['nombre', 'apellidos', 'dni', 'materia'];
+                    foreach ($camposRequeridos as $campo) {
+                        if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
+                            throw new Exception("Falta el campo: $campo");
+                        }
                     }
-
-                    if ($archivo['size'] > 2 * 1024 * 1024) {
-                        throw new Exception("La imagen es demasiado grande (máx 2MB)");
+    
+                    $nombreArchivo = 'default.png';
+                    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+                        $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
+                        $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
+    
+                        if (!in_array(strtolower($extension), $extensionesPermitidas)) {
+                            throw new Exception("Formato de imagen no válido");
+                        }
+    
+                        if ($archivo['size'] > 2 * 1024 * 1024) {
+                            throw new Exception("La imagen es demasiado grande (máx 2MB)");
+                        }
+    
+                        $nombreArchivo = uniqid('profesor_') . '.' . $extension;
+                        $rutaDestino = "../uploads/" . $nombreArchivo;
+    
+                        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+                            throw new Exception("Error al subir la imagen");
+                        }
                     }
-
-                    $nombreArchivo = uniqid('profesor_') . '.' . $extension;
-                    $rutaDestino = "../uploads/" . $nombreArchivo;
-
-                    if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
-                        throw new Exception("Error al subir la imagen");
-                    }
+    
+                    $resultado = crearProfesor(
+                        $conexion,
+                        $datos['nombre'],
+                        $datos['apellidos'],
+                        $datos['dni'],
+                        $datos['materia'],
+                        $nombreArchivo,
+                    );
+    
+                    echo json_encode($resultado["respuesta"]);
+                    http_response_code($resultado["http"]);
+    
+                } catch (Exception $e) {
+                    http_response_code(400);
+                    echo json_encode(["error" => $e->getMessage()]);
                 }
-
-                $resultado = crearProfesor(
-                    $conexion,
-                    $datos['nombre'],
-                    $datos['apellidos'],
-                    $datos['dni'],
-                    $datos['materia'],
-                    $nombreArchivo,
-                );
-
-                echo json_encode($resultado["respuesta"]);
-                http_response_code($resultado["http"]);
-
-            } catch (Exception $e) {
-                http_response_code(400);
-                echo json_encode(["error" => $e->getMessage()]);
             }
+            
         }
 
         // Si es Profesor, actualizar sus propios datos

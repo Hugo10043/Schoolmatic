@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaUserTie, FaFilter, FaTrash, FaEdit, FaSave, FaPlus, FaUser, FaBook, FaIdCard, FaChalkboardTeacher, FaUserGraduate } from "react-icons/fa";
+import { FaUserTie, FaFilter, FaTrash, FaEdit, FaSave, FaTimes, FaPlus, FaUser, FaBook, FaIdCard, FaChalkboardTeacher, FaUserGraduate } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast';
 import validarProfesor from "../validators/ValidacionProfesores";
 
@@ -31,6 +31,17 @@ function Profesores() {
         apellidos: "",
         materia: "",
     });
+
+    const [profesorEditando, setProfesorEditando] = useState(null);
+    const [formularioEdicion, setFormularioEdicion] = useState({
+        id: '',
+        nombre: '',
+        apellidos: '',
+        dni: '',
+        materia: '',
+        foto: ''
+    });
+    const [previewEdicion, setPreviewEdicion] = useState(null);
 
     const [imagenSeleccionada, setImagenSeleccionada] = useState(null);
     const [paginaActual, setPaginaActual] = useState(1);
@@ -105,6 +116,71 @@ function Profesores() {
         fetchProfesores(abortController);
         return () => abortController.abort();
     }, [fetchProfesores]);
+
+    const iniciarEdicion = (profesor) => {
+        setProfesorEditando(profesor.id);
+        setFormularioEdicion({
+            id: profesor.id,
+            nombre: profesor.nombre,
+            apellidos: profesor.apellidos,
+            dni: profesor.dni,
+            materia: profesor.materia,
+            foto: profesor.foto
+        });
+        setPreviewEdicion(`http://localhost/Schoolmatic/backend/uploads/${profesor.foto}`);
+    };
+
+    const handleChangeEdicion = (e) => {
+        const { name, value } = e.target;
+        setFormularioEdicion(prev => ({ ...prev, [name]: value }));
+    };
+
+
+    const handleImagenEdicion = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const objectUrl = URL.createObjectURL(file);
+            setPreviewEdicion(objectUrl);
+        }
+    };
+
+
+    const guardarEdicion = async () => {
+        try {
+            const token = localStorage.getItem("token");
+            const formData = new FormData();
+
+            formData.append('id', formularioEdicion.id);
+            formData.append('nombre', formularioEdicion.nombre);
+            formData.append('apellidos', formularioEdicion.apellidos);
+            formData.append('dni', formularioEdicion.dni);
+            formData.append('materia', formularioEdicion.materia);
+
+            const inputFile = document.getElementById('fotoEdicion');
+            if (inputFile.files[0]) {
+                formData.append('foto', inputFile.files[0]);
+            }
+
+            const res = await fetch(
+                `http://localhost/Schoolmatic/backend/api/apiProfesor.php`,
+                {
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${token}` },
+                    body: formData
+                }
+            );
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Error al actualizar profesor");
+
+            toast.success("Profesor actualizado correctamente");
+            setProfesorEditando(null);
+            await fetchProfesores(new AbortController());
+
+        } catch (err) {
+            toast.error(err.message || "Error al actualizar profesor");
+        }
+    };
 
     const handleCancelarEdicion = () => {
         setEdicion(false);
@@ -549,10 +625,14 @@ function Profesores() {
                                         </div>
                                     </div>
                                     <div className="bg-gray-50 px-6 py-3 flex justify-end">
-                                        <button className="text-indigo-600 hover:text-indigo-800 font-medium flex items-center">
+                                        <button
+                                            onClick={() => iniciarEdicion(prof)}
+                                            className="text-indigo-600 hover:text-indigo-800 font-medium flex items-center"
+                                        >
                                             <FaEdit className="mr-1" /> Editar
                                         </button>
                                     </div>
+
                                 </div>
                             ))}
                         </div>
@@ -619,6 +699,126 @@ function Profesores() {
                                 >
                                     Siguiente
                                 </button>
+                            </div>
+                        </div>
+                    )}
+
+
+                    {profesorEditando && (
+                        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                            <div className="bg-white rounded-xl shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+                                <div className="p-6">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <h3 className="text-xl font-semibold text-gray-800">Editar Profesor</h3>
+                                        <button
+                                            onClick={() => setProfesorEditando(null)}
+                                            className="text-gray-500 hover:text-gray-700 text-xl"
+                                        >
+                                            <FaTimes />
+                                        </button>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Nombre
+                                            </label>
+                                            <input
+                                                name="nombre"
+                                                type="text"
+                                                value={formularioEdicion.nombre}
+                                                onChange={handleChangeEdicion}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Apellidos
+                                            </label>
+                                            <input
+                                                name="apellidos"
+                                                type="text"
+                                                value={formularioEdicion.apellidos}
+                                                onChange={handleChangeEdicion}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                DNI
+                                            </label>
+                                            <input
+                                                name="dni"
+                                                type="text"
+                                                value={formularioEdicion.dni}
+                                                onChange={handleChangeEdicion}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Materia
+                                            </label>
+                                            <input
+                                                name="materia"
+                                                type="text"
+                                                value={formularioEdicion.materia}
+                                                onChange={handleChangeEdicion}
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+
+                                        <div className="md:col-span-2">
+                                            <label className="block text-sm font-medium text-gray-700 mb-3">
+                                                Foto del Profesor
+                                            </label>
+                                            <div className="flex justify-center">
+                                                <label className="relative w-40 h-40 rounded-full border-2 border-dashed cursor-pointer overflow-hidden">
+                                                    {previewEdicion ? (
+                                                        <img
+                                                            src={previewEdicion}
+                                                            alt="Preview"
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex flex-col items-center justify-center h-full">
+                                                            <FaUser className="w-10 h-10 text-gray-400" />
+                                                            <span className="text-xs text-gray-500 mt-2">Haz clic para cambiar</span>
+                                                        </div>
+                                                    )}
+                                                    <input
+                                                        id="fotoEdicion"
+                                                        type="file"
+                                                        accept="image/*"
+                                                        onChange={handleImagenEdicion}
+                                                        className="hidden"
+                                                    />
+                                                    <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                                        <FaEdit className="text-white text-xl" />
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-end space-x-3 mt-6">
+                                        <button
+                                            onClick={() => setProfesorEditando(null)}
+                                            className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                                        >
+                                            Cancelar
+                                        </button>
+                                        <button
+                                            onClick={guardarEdicion}
+                                            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                        >
+                                            <FaSave className="mr-2" /> Guardar Cambios
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     )}

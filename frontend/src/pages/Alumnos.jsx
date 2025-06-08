@@ -177,6 +177,15 @@ function Alumnos() {
             clase: alumno.clase,
             foto: alumno.foto
         });
+
+        const cursosPorTipo = {
+            Primaria: ["1º", "2º", "3º", "4º", "5º", "6º"],
+            ESO: ["1º", "2º", "3º", "4º"],
+            Bachillerato: ["1º", "2º"],
+          };
+
+        setCursosDisponibles(cursosPorTipo[alumno.tipo]);
+
         setPreviewEdicion(`http://localhost/Schoolmatic/backend/uploads/${alumno.foto}`);
     };
 
@@ -216,13 +225,14 @@ function Alumnos() {
             }
 
             const res = await fetch(
-                `http://localhost/Schoolmatic/backend/api/apiAlumno.php?id=${formularioEdicion.id}`,
+                `http://localhost/Schoolmatic/backend/api/apiAlumno.php`, // URL simplificada
                 {
-                    method: "PUT",
+                    method: "POST", // <-- CAMBIO CLAVE: Usa POST en lugar de PUT
                     headers: {
                         "Authorization": `Bearer ${token}`
+                        // No agregues 'Content-Type', el navegador lo hará automáticamente
                     },
-                    body: formData
+                    body: formData // formData ya contiene el 'id' del alumno a editar
                 }
             );
 
@@ -554,16 +564,19 @@ function Alumnos() {
                                     </label>
                                     <select
                                         name="curso"
-                                        value={nuevoAlumno.curso}
-                                        onChange={handleInputChange}
-                                        disabled={!nuevoAlumno.tipo}
-                                        className={`w-full px-4 py-2 rounded-lg border ${errores.curso ? "border-red-500" : "border-gray-300"
-                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!nuevoAlumno.tipo ? "bg-gray-100" : ""
+                                        value={formularioEdicion.curso}
+                                        onChange={handleChangeEdicion}
+                                        disabled={!formularioEdicion.tipo}
+                                        className={`w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!formularioEdicion.tipo ? 'bg-gray-100' : ''
                                             }`}
                                     >
                                         <option value="">Selecciona curso</option>
                                         {cursosDisponibles.map((curso) => (
-                                            <option key={curso} value={curso}>
+                                            <option
+                                                key={curso}
+                                                value={curso}
+                                                selected={curso === formularioEdicion.curso}
+                                            >
                                                 {curso}
                                             </option>
                                         ))}

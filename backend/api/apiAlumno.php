@@ -150,7 +150,11 @@ switch ($metodo) {
                 $archivo = $_FILES['foto'] ?? null;
 
                 try {
-                    $camposRequeridos = ['nombre', 'apellidos', 'telefono', 'dni', 'curso', 'tipo', 'clase'];
+                    $camposRequeridos = [
+                        'nombre', 'apellidos', 'telefono', 'dni', 
+                        'curso', 'tipo', 'clase', 'usuario', 'password'
+                    ];
+
                     foreach ($camposRequeridos as $campo) {
                         if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
                             throw new Exception("Falta el campo: $campo");
@@ -184,7 +188,9 @@ switch ($metodo) {
                         $datos['curso'],
                         $datos['tipo'],
                         $datos['clase'],
-                        $nombreArchivo
+                        $nombreArchivo,
+                        $datos['usuario'],
+                        $datos['password']
                     );
 
                     http_response_code($resultado["http"]);

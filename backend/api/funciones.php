@@ -235,17 +235,19 @@ function obtenerAlumnosFiltrados($conexionBD, $filtros, $pagina, $limite)
     return $salida;
 }
 
-function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto)
+function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto, $usuario, $password)
 {
     // Validar campos obligatorios
     if (
         empty(trim($nombre)) ||
         empty(trim($apellidos)) ||
-        !ctype_digit($telefono) ||
+        empty(trim($telefono)) ||
         empty(trim($dni)) ||
         empty(trim($curso)) ||
         empty(trim($tipo)) ||
-        empty(trim($clase))
+        empty(trim($clase)) ||
+        empty(trim($usuario)) ||
+        empty(trim($password))  
     ) {
         return [
             "http" => 400,
@@ -254,10 +256,6 @@ function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, 
     }
 
     try {
-        // Generar usuario y password
-        $usuario = $dni;
-        $password = $telefono;
-
         // Crear usuario
         $usuario_id = crearUsuario($conexionBD, $usuario, $password, 'alumno');
 
@@ -541,14 +539,16 @@ function obtenerProfesoresFiltrados($conexionBD, $filtros, $pagina, $limite)
     return $salida;
 }
 
-function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto)
+function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto, $usuario, $password)
 {
     // Validar campos obligatorios
     if (
         empty(trim($nombre)) ||
         empty(trim($apellidos)) ||
         empty(trim($dni)) ||
-        empty(trim($materia))
+        empty(trim($materia)) ||
+        empty(trim($usuario)) ||
+        empty(trim($password))
     ) {
         return [
             "http" => 400,
@@ -557,9 +557,6 @@ function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto)
     }
 
     try {
-        // Generar usuario y password
-        $usuario = $dni;
-        $password = $materia;
 
         // Crear usuario
         $usuario_id = crearUsuario($conexionBD, $usuario, $password, 'profesor');

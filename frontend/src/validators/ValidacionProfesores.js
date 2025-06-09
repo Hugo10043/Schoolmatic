@@ -49,6 +49,21 @@ export const validarProfesor = (profesor) => {
         }
     }
 
+    // Validar Usuario
+    if (!profesor.usuario) {
+        errores.usuario = "El usuario es obligatorio";
+    } else if (profesor.usuario.length < 4) {
+        errores.usuario = "Mínimo 4 caracteres";
+    }
+
+    // Validar contraseña
+    if (!profesor.password) {
+        errores.password = "La contraseña es obligatoria";
+    } else if (profesor.password.length < 6) {
+        errores.password = "Mínimo 6 caracteres";
+    }
+    
+
     return errores;
 };
 

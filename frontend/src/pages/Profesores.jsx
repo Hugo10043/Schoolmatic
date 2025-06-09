@@ -24,6 +24,8 @@ function Profesores() {
         dni: "",
         materia: "",
         foto: "default.png",
+        usuario: "",
+        password: ""
     });
 
     const [filtros, setFiltros] = useState({
@@ -281,6 +283,8 @@ function Profesores() {
         formData.append('dni', nuevoProfesor.dni);
         formData.append('materia', nuevoProfesor.materia);
         formData.append('foto', imagenSeleccionada || 'default.png');
+        formData.append('usuario', nuevoProfesor.usuario);
+        formData.append('password', nuevoProfesor.password);
 
         try {
             const token = localStorage.getItem("token");
@@ -453,6 +457,42 @@ function Profesores() {
                                     />
                                     {errores.dni && (
                                         <p className="mt-1 text-sm text-red-600">{errores.dni}</p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Usuario
+                                    </label>
+                                    <input
+                                        name="usuario"
+                                        type="text"
+                                        value={nuevoProfesor.usuario}
+                                        onChange={handleInputChange}
+                                        placeholder="Nombre de usuario"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.usuario ? 'border-red-500' : 'border-gray-300'
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
+                                    />
+                                    {errores.usuario && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.usuario}</p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Contraseña
+                                    </label>
+                                    <input
+                                        name="password"
+                                        type="password"
+                                        value={nuevoProfesor.password}
+                                        onChange={handleInputChange}
+                                        placeholder="Contraseña"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.password ? 'border-red-500' : 'border-gray-300'
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
+                                    />
+                                    {errores.password && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.password}</p>
                                     )}
                                 </div>
 

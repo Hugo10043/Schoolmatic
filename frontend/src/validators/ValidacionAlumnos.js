@@ -78,6 +78,20 @@ const validarAlumno = (alumno) => {
         }
     }
 
+    // Validar Usuario
+    if (!alumno.usuario){
+        errores.usuario = "El usuario es obligatorio";
+    } else if (alumno.usuario.length < 4){
+        errores.usuario = "Mínimo 4 caracteres";
+    }
+
+    // Validar contraseña
+    if (!alumno.password) {
+        errores.password = "La contraseña es obligatoria";
+    } else if (alumno.password.length < 6) {
+        errores.password = "Mínimo 6 caracteres";
+    }
+
     return errores;
 };
 

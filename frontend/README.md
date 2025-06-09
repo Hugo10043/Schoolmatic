@@ -1,5 +1,7 @@
 # React + Vite
 
-Cambiar que las contraseñas y usuarios sean dni y telefono y para profesores materia y dni.
+Poder cambiar contraseñas desde mis datos
+
+Cambiar lo del token. MI CLAVE
 
 <!-- Login recuperar contraseña. -->

@@ -131,7 +131,15 @@ switch ($metodo) {
                 }
             else {
                 try {
-                    $camposRequeridos = ['nombre', 'apellidos', 'dni', 'materia'];
+
+                    $camposRequeridos = [
+                        'nombre',
+                        'apellidos',
+                        'dni',
+                        'materia',
+                        'usuario',
+                        'password'
+                    ];
                     foreach ($camposRequeridos as $campo) {
                         if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
                             throw new Exception("Falta el campo: $campo");
@@ -166,6 +174,8 @@ switch ($metodo) {
                         $datos['dni'],
                         $datos['materia'],
                         $nombreArchivo,
+                        $datos['usuario'],
+                        $datos['password']
                     );
     
                     echo json_encode($resultado["respuesta"]);

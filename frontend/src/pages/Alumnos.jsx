@@ -32,7 +32,9 @@ function Alumnos() {
         curso: "",
         tipo: "",
         clase: "",
-        foto: ""
+        foto: "",
+        usuario: "",
+        password: ""
     });
 
     const [alumnoEditando, setAlumnoEditando] = useState(null);
@@ -334,6 +336,8 @@ function Alumnos() {
         formData.append('tipo', nuevoAlumno.tipo);
         formData.append('clase', nuevoAlumno.clase);
         formData.append('foto', imagenSeleccionada || 'default.png');
+        formData.append('usuario', nuevoAlumno.usuario);
+        formData.append('password', nuevoAlumno.password);
 
         try {
             const token = localStorage.getItem("token");
@@ -529,6 +533,42 @@ function Alumnos() {
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Usuario
+                                    </label>
+                                    <input
+                                        name="usuario"
+                                        type="text"
+                                        value={nuevoAlumno.usuario}
+                                        onChange={handleInputChange}
+                                        placeholder="Nombre de usuario"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.usuario ? 'border-red-500' : 'border-gray-300'
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
+                                    />
+                                    {errores.usuario && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.usuario}</p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Contraseña
+                                    </label>
+                                    <input
+                                        name="password"
+                                        type="password"
+                                        value={nuevoAlumno.password}
+                                        onChange={handleInputChange}
+                                        placeholder="Contraseña"
+                                        className={`w-full px-4 py-2 rounded-lg border ${errores.password ? 'border-red-500' : 'border-gray-300'
+                                            } focus:outline-none focus:ring-2 focus:ring-indigo-500`}
+                                    />
+                                    {errores.password && (
+                                        <p className="mt-1 text-sm text-red-600">{errores.password}</p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
                                         Tipo de estudio
                                     </label>
                                     <select
@@ -564,19 +604,14 @@ function Alumnos() {
                                     </label>
                                     <select
                                         name="curso"
-                                        value={formularioEdicion.curso}
-                                        onChange={handleChangeEdicion}
-                                        disabled={!formularioEdicion.tipo}
-                                        className={`w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!formularioEdicion.tipo ? 'bg-gray-100' : ''
-                                            }`}
+                                        value={nuevoAlumno.curso}
+                                        onChange={handleInputChange}
+                                        disabled={!nuevoAlumno.tipo}
+                                        className={`w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!nuevoAlumno.tipo ? 'bg-gray-100' : ''}`}
                                     >
                                         <option value="">Selecciona curso</option>
                                         {cursosDisponibles.map((curso) => (
-                                            <option
-                                                key={curso}
-                                                value={curso}
-                                                selected={curso === formularioEdicion.curso}
-                                            >
+                                            <option key={curso} value={curso}>
                                                 {curso}
                                             </option>
                                         ))}
@@ -1157,21 +1192,6 @@ function Alumnos() {
 
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                                            Foto de perfil
-                                        </label>
-                                        <div className="flex items-center">
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={(e) => setImagenSeleccionada(e.target.files[0])}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                disabled={!edicion}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">
                                             DNI
                                         </label>
                                         <input
@@ -1216,6 +1236,60 @@ function Alumnos() {
                                             className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
                                             disabled
                                         />
+                                    </div>
+
+                                    <div className="md:col-span-2">
+                                        <label className="block text-sm font-medium text-gray-700 mb-3">
+                                            Foto de perfil
+                                        </label>
+                                        <div className="flex flex-col items-center">
+                                            <label
+                                                className={`relative flex items-center justify-center w-40 h-40 rounded-full border-2 border-dashed cursor-pointer ${!edicion ? 'opacity-50 cursor-not-allowed' : 'hover:border-indigo-600'} ${errores.foto ? 'border-red-500' : 'border-gray-300'}`}
+                                                style={{ overflow: 'hidden' }}
+                                            >
+                                                {/* Preview de la imagen (actual o nueva) */}
+                                                {previewURL ? (
+                                                    <img
+                                                        src={previewURL}
+                                                        alt="Preview"
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : formData.foto ? (
+                                                    <img
+                                                        src={`http://localhost/Schoolmatic/backend/uploads/${formData.foto}`}
+                                                        alt="Current"
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="flex flex-col items-center justify-center">
+                                                        <FaUser className="w-10 h-10 text-gray-400" />
+                                                        <span className="text-xs text-gray-500 mt-2">Haz clic para subir</span>
+                                                    </div>
+                                                )}
+
+                                                {/* Input de archivo oculto */}
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={handleFileChange}
+                                                    className="hidden"
+                                                    disabled={!edicion}
+                                                />
+
+                                                {/* Indicador de edición */}
+                                                {edicion && (
+                                                    <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                                        <FaEdit className="text-white text-xl" />
+                                                    </div>
+                                                )}
+                                            </label>
+
+                                            {edicion && (
+                                                <p className="mt-3 text-sm text-gray-500 text-center">
+                                                    Haz clic en la imagen para cambiar tu foto de perfil
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
 

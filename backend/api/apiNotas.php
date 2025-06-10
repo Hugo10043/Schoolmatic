@@ -35,253 +35,110 @@ $input = json_decode(file_get_contents('php://input'), true);
 switch ($metodo) {
     case 'GET':
         if ($datosToken['rol'] === 'profesor') {
-            // Obtener ID del profesor
-            $stmtMateria = $conexion->prepare("SELECT materia FROM profesores WHERE usuario_id = ?");
-            $stmtMateria->bind_param("i", $datosToken['sub']);
-            $stmtMateria->execute();
-            $materiaProfesor = $stmtMateria->get_result()->fetch_assoc()['materia'];
-            $stmtProf = $conexion->prepare("SELECT id FROM profesores WHERE usuario_id = ?");
-            $stmtProf->bind_param("i", $datosToken['sub']);
-            $stmtProf->execute();
-            $profesor = $stmtProf->get_result()->fetch_assoc();
-            $id_profesor = $profesor['id'];
+            $id_profesor = obtenerIdProfesor($conexion, $datosToken['sub']);
 
             if (isset($_GET['clases'])) {
-                $stmt = $conexion->prepare("
-                    SELECT pc.tipo_curso, pc.curso, pc.clase 
-                    FROM profesor_clases pc
-                    WHERE pc.id_profesor = ?
-                ");
-                $stmt->bind_param("i", $id_profesor);
-                $stmt->execute();
-                echo json_encode(["clases" => $stmt->get_result()->fetch_all(MYSQLI_ASSOC)]);
+                $clases = obtenerClasesDeProfesor($conexion, $id_profesor);
+                echo json_encode(["clases" => $clases]);
                 exit;
             }
 
             if (isset($_GET['materia'])) {
-                $stmt = $conexion->prepare("SELECT materia FROM profesores WHERE usuario_id = ?");
-                $stmt->bind_param("i", $datosToken['sub']);
-                $stmt->execute();
-                $result = $stmt->get_result()->fetch_assoc();
-                echo json_encode(["materia" => $result['materia']]);
+                $materia = obtenerMateriaProfesor($conexion, $datosToken['sub']);
+                echo json_encode(["materia" => $materia]);
                 exit;
             }
+
             if (isset($_GET['tipo'], $_GET['curso'], $_GET['clase'], $_GET['trimestre'])) {
-                // Obtener materia del profesor desde la base de datos
-                $stmtMateria = $conexion->prepare("SELECT materia FROM profesores WHERE usuario_id = ?");
-                $stmtMateria->bind_param("i", $datosToken['sub']);
-                $stmtMateria->execute();
-                $materiaProfesor = $stmtMateria->get_result()->fetch_assoc()['materia'];
-            
-                
-                $stmt = $conexion->prepare("
-                    SELECT a.id, a.nombre, a.apellidos, a.foto, n.nota 
-                    FROM alumnos a
-                    LEFT JOIN notas n ON a.id = n.id_alumno 
-                        AND n.trimestre = ?
-                        AND n.id_profesor = ?
-                        AND n.materia = ?
-                    WHERE a.tipo = ? 
-                    AND a.curso = ? 
-                    AND a.clase = ?
-                ");
-                
-                $stmt->bind_param(
-                    "sissss",
-                    $_GET['trimestre'],
-                    $id_profesor,
-                    $materiaProfesor,
+                $materia = obtenerMateriaProfesor($conexion, $datosToken['sub']);
+                $alumnos = obtenerAlumnosConNotas(
+                    $conexion,
                     $_GET['tipo'],
                     $_GET['curso'],
-                    $_GET['clase']
+                    $_GET['clase'],
+                    $_GET['trimestre'],
+                    $id_profesor,
+                    $materia
                 );
-                $stmt->execute();
-                echo json_encode(["alumnos" => $stmt->get_result()->fetch_all(MYSQLI_ASSOC)]);
+                echo json_encode(["alumnos" => $alumnos]);
             }
         } elseif ($datosToken['rol'] === 'alumno') {
-            // Obtener el id del alumno
-            $stmtAlumno = $conexion->prepare("SELECT id FROM alumnos WHERE usuario_id = ?");
-            $stmtAlumno->bind_param("i", $datosToken['sub']);
-            $stmtAlumno->execute();
-            $alumno = $stmtAlumno->get_result()->fetch_assoc();
-            
+            $alumno = obtenerIdAlumnoPorUsuarioId($conexion, $datosToken['sub']);
+
             if (!$alumno) {
                 http_response_code(404);
                 echo json_encode(["error" => "Alumno no encontrado"]);
                 exit;
             }
-            
+
             $id_alumno = $alumno['id'];
-            
-            // Obtener todas las notas del alumno
-            $stmtNotas = $conexion->prepare("
-                SELECT n.trimestre, n.materia, n.nota, p.nombre AS profesor_nombre, p.apellidos AS profesor_apellidos 
-                FROM notas n
-                INNER JOIN profesores p ON n.id_profesor = p.id
-                WHERE n.id_alumno = ?
-                ORDER BY n.materia, n.trimestre
-            ");
-            $stmtNotas->bind_param("i", $id_alumno);
-            $stmtNotas->execute();
-            $result = $stmtNotas->get_result();
-            $notas = $result->fetch_all(MYSQLI_ASSOC);
-            
-            // Obtener información del alumno
-            $stmtInfo = $conexion->prepare("
-                SELECT nombre, apellidos, curso, tipo, clase 
-                FROM alumnos 
-                WHERE id = ?
-            ");
-            $stmtInfo->bind_param("i", $id_alumno);
-            $stmtInfo->execute();
-            $info = $stmtInfo->get_result()->fetch_assoc();
-            
-            // Devolvemos las notas y la información del alumno
+            $notas = obtenerNotasDeAlumno($conexion, $id_alumno);
+            $info = obtenerInfoAlumno($conexion, $id_alumno);
+
             echo json_encode([
                 "alumno" => $info,
                 "notas" => $notas
             ]);
-        }
-        elseif (($datosToken['rol'] === 'admin') && isset($_GET['resumen']) && $_GET['resumen'] === 'medias') {
-            $trimestre = isset($_GET['trimestre']) ? $_GET['trimestre'] : null;     
-            // Construir consulta
-            $query = "
-                SELECT 
-                    a.tipo, 
-                    a.curso, 
-                    a.clase,
-                    n.materia,
-                    AVG(n.nota) as media
-                FROM notas n
-                INNER JOIN alumnos a ON n.id_alumno = a.id
-            ";
-            
-            $query .= " GROUP BY a.tipo, a.curso, a.clase, n.materia";
-            
-            $stmt = $conexion->prepare($query);
-            
-            if (!empty($params)) {
-                $stmt->bind_param($tipos, ...$params);
-            }
-            
-            $stmt->execute();
-            $result = $stmt->get_result();
-            $medias = $result->fetch_all(MYSQLI_ASSOC);
-            
-            // Agrupar los resultados
-            $resumen = [];
-            foreach ($medias as $media) {
-                $clave = $media['tipo'] . '_' . $media['curso'] . '_' . $media['clase'];
-                
-                if (!isset($resumen[$clave])) {
-                    $resumen[$clave] = [
-                        'tipo' => $media['tipo'],
-                        'curso' => $media['curso'],
-                        'clase' => $media['clase'],
-                        'materias' => []
-                    ];
-                }
-                
-                $resumen[$clave]['materias'][$media['materia']] = $media['media'];
-            }
-            
-            echo json_encode(array_values($resumen));
+        } elseif ($datosToken['rol'] === 'admin' && isset($_GET['resumen']) && $_GET['resumen'] === 'medias') {
+            $trimestre = $_GET['trimestre'] ?? null;
+            $resumen = obtenerResumenMedias($conexion, $trimestre);
+            echo json_encode($resumen);
             exit;
         }
         break;
 
     case 'POST':
         if ($datosToken['rol'] === 'profesor') {
-            // Obtener materia del profesor
-            $stmtMateria = $conexion->prepare("SELECT materia FROM profesores WHERE usuario_id = ?");
-            $stmtMateria->bind_param("i", $datosToken['sub']);
-            $stmtMateria->execute();
-            $materiaProfesor = $stmtMateria->get_result()->fetch_assoc()['materia'];
+            $materia = obtenerMateriaProfesor($conexion, $datosToken['sub']);
+            $id_profesor = obtenerIdProfesor($conexion, $datosToken['sub']);
 
-            // Obtener ID del profesor
-            $stmtProf = $conexion->prepare("SELECT id FROM profesores WHERE usuario_id = ?");
-            $stmtProf->bind_param("i", $datosToken['sub']);
-            $stmtProf->execute();
-            $id_profesor = $stmtProf->get_result()->fetch_assoc()['id'];
-
-            foreach ($input['notas'] as $nota) {
-                if ($nota['nota'] === null || $nota['nota'] === "")
-                    continue;
-
-                $stmt = $conexion->prepare("
-                        INSERT INTO notas 
-                        (id_alumno, id_profesor, trimestre, materia, nota, fecha_registro)
-                        VALUES (?, ?, ?, ?, ?, CURDATE())
-                        ON DUPLICATE KEY UPDATE
-                        nota = VALUES(nota)
-                    ");
-                $stmt->bind_param(
-                    "iissd",  // Cambiado el orden de los parámetros
-                    $nota['id_alumno'],
+            try {
+                $exito = guardarNotas(
+                    $conexion,
                     $id_profesor,
+                    $materia,
                     $input['trimestre'],
-                    $materiaProfesor,  // Usar la materia obtenida de la base de datos
-                    $nota['nota']
+                    $input['notas']
                 );
-                $stmt->execute();
+
+                if ($exito) {
+                    echo json_encode(["mensaje" => "Notas actualizadas correctamente"]);
+                }
+            } catch (Exception $e) {
+                http_response_code(500);
+                echo json_encode(["error" => $e->getMessage()]);
             }
-            echo json_encode(["mensaje" => "Notas actualizadas correctamente"]);
         }
         break;
 
     case 'PUT':
         if ($datosToken['rol'] === 'profesor') {
-            // Obtener materia y ID del profesor
-            $stmtMateria = $conexion->prepare("SELECT id, materia FROM profesores WHERE usuario_id = ?");
-            $stmtMateria->bind_param("i", $datosToken['sub']);
-            $stmtMateria->execute();
-            $profesorData = $stmtMateria->get_result()->fetch_assoc();
-            $id_profesor = $profesorData['id'];
-            $materiaProfesor = $profesorData['materia'];
+            $materia = obtenerMateriaProfesor($conexion, $datosToken['sub']);
+            $id_profesor = obtenerIdProfesor($conexion, $datosToken['sub']);
 
-            $input = json_decode(file_get_contents('php://input'), true);
-
-            $stmt = $conexion->prepare("
-                    INSERT INTO notas 
-                    (id_alumno, id_profesor, trimestre, materia, nota, fecha_registro)
-                    VALUES (?, ?, ?, ?, ?, CURDATE())
-                    ON DUPLICATE KEY UPDATE
-                    nota = VALUES(nota),
-                    fecha_registro = CURDATE()
-                ");
-
-            foreach ($input['notas'] as $nota) {
-                if (empty($nota['nota']))
-                    continue;
-
-                $stmt->bind_param(
-                    "iissd",
-                    $nota['id_alumno'],
+            try {
+                $exito = guardarNotas(
+                    $conexion,
                     $id_profesor,
+                    $materia,
                     $input['trimestre'],
-                    $materiaProfesor,
-                    $nota['nota']
+                    $input['notas']
                 );
 
-                try {
-                    $stmt->execute();
-                } catch (mysqli_sql_exception $e) {
-                    if ($e->getCode() === 1062) {
-                        continue;
-                    }
-                    throw $e;
+                if ($exito) {
+                    echo json_encode(["mensaje" => "Notas actualizadas correctamente"]);
                 }
+            } catch (Exception $e) {
+                http_response_code(500);
+                echo json_encode(["error" => $e->getMessage()]);
             }
-
-            echo json_encode(["mensaje" => "Notas actualizadas correctamente"]);
         }
         break;
-            
 
     default:
         http_response_code(405);
         echo json_encode(["error" => "Método no permitido"]);
-        break;   
+        break;
 }
 
 $conexion->close();

@@ -15,8 +15,8 @@ export const validarLogin = (credenciales) => {
     // Validación de contraseña
     if (!credenciales.password) {
         errores.password = "La contraseña es obligatoria";
-    } else if (credenciales.password.length < 5) {
-        errores.password = "La contraseña debe tener al menos 6 caracteres";
+    } else if (credenciales.password.length < 3) {
+        errores.password = "La contraseña debe tener al menos 3 caracteres";
     }
 
     return errores;

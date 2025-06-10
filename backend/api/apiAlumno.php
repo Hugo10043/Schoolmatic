@@ -79,173 +79,40 @@ switch ($metodo) {
         break;
 
     case 'POST':
-        // Extraer datos del token
         $rolUsuario = $datosToken['rol'];
         $idUsuario = $datosToken['sub'];
 
-        // Si es ADMIN, puede crear o modificar
         if ($rolUsuario === 'admin') {
-
-            // ---- ESTRUCTURA CORRECTA ----
-
-            // 1. PRIMERO, verificamos si es una MODIFICACIÓN (si llega un ID)
             if (isset($_POST['id']) && !empty($_POST['id'])) {
-
-                // --- Lógica para MODIFICAR un alumno existente ---
                 $id = $_POST['id'];
                 $datos = $_POST;
                 $archivo = $_FILES['foto'] ?? null;
 
-                $nombreArchivo = obtenerFotoActualAlumno($conexion, $id);
-
-                // Procesar la nueva imagen si se ha enviado una
-                if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
-                    // (Aquí va toda tu lógica de validación y subida de la nueva imagen)
-                    $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
-                    $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
-
-                    if (!in_array(strtolower($extension), $extensionesPermitidas)) {
-                        http_response_code(400);
-                        echo json_encode(["error" => "Formato de imagen no válido"]);
-                        die();
-                    }
-
-                    if ($archivo['size'] > 2 * 1024 * 1024) {
-                        http_response_code(400);
-                        echo json_encode(["error" => "La imagen es demasiado grande (máx 2MB)"]);
-                        die();
-                    }
-
-                    $nombreArchivo = uniqid('alumno_') . '.' . $extension;
-                    $rutaDestino = "../uploads/" . $nombreArchivo;
-
-                    if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
-                        http_response_code(500);
-                        echo json_encode(["error" => "Error al subir la imagen"]);
-                        die();
-                    }
-                }
-
-                $resultado = modificarAlumno(
-                    $conexion,
-                    $id,
-                    $datos["nombre"],
-                    $datos["apellidos"],
-                    $datos["telefono"],
-                    $datos["dni"],
-                    $datos["curso"],
-                    $datos["tipo"],
-                    $datos["clase"],
-                    $nombreArchivo
-                );
+                $resultado = actualizarAlumnoAdmin($conexion, $id, $datos, $archivo);
 
                 http_response_code($resultado["http"]);
                 echo json_encode($resultado["respuesta"]);
-
             } else {
-
-                // 2. SI NO es una modificación, ENTONCES es una CREACIÓN
-                // --- Lógica para CREAR un nuevo alumno ---
-                $datos = $_POST;
-                $archivo = $_FILES['foto'] ?? null;
-
                 try {
-                    $camposRequeridos = [
-                        'nombre', 'apellidos', 'telefono', 'dni', 
-                        'curso', 'tipo', 'clase', 'usuario', 'password'
-                    ];
-
-                    foreach ($camposRequeridos as $campo) {
-                        if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
-                            throw new Exception("Falta el campo: $campo");
-                        }
-                    }
-
-                    $nombreArchivo = 'default.png';
-                    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
-                        $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
-                        $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
-
-                        if (!in_array(strtolower($extension), $extensionesPermitidas)) {
-                            throw new Exception("Formato de imagen no válido");
-                        }
-                        if ($archivo['size'] > 2 * 1024 * 1024) {
-                            throw new Exception("La imagen es demasiado grande (máx 2MB)");
-                        }
-                        $nombreArchivo = uniqid('alumno_') . '.' . $extension;
-                        $rutaDestino = "../uploads/" . $nombreArchivo;
-                        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
-                            throw new Exception("Error al subir la imagen");
-                        }
-                    }
-
-                    $resultado = crearAlumno(
-                        $conexion,
-                        $datos['nombre'],
-                        $datos['apellidos'],
-                        $datos['telefono'],
-                        $datos['dni'],
-                        $datos['curso'],
-                        $datos['tipo'],
-                        $datos['clase'],
-                        $nombreArchivo,
-                        $datos['usuario'],
-                        $datos['password']
-                    );
-
+                    $resultado = crearNuevoAlumno($conexion, $_POST, $_FILES['foto'] ?? null);
                     http_response_code($resultado["http"]);
                     echo json_encode($resultado["respuesta"]);
-
                 } catch (Exception $e) {
                     http_response_code(400);
                     echo json_encode(["error" => $e->getMessage()]);
                 }
             }
-        }
-
-        // Si es ALUMNO, actualizar sus propios datos
-        elseif ($rolUsuario === 'alumno') {
-            $datos = $_POST;
-            $archivo = $_FILES['foto'] ?? null;
-
+        } elseif ($rolUsuario === 'alumno') {
             try {
-                $camposRequeridos = ['nombre', 'apellidos', 'telefono'];
-                foreach ($camposRequeridos as $campo) {
-                    if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
-                        throw new Exception("Falta el campo: $campo");
-                    }
-                }
+                $resultado = actualizarAlumnoPropio(
+                    $conexion,
+                    $idUsuario,
+                    $_POST,
+                    $_FILES['foto'] ?? null
+                );
 
-                // Procesar nueva imagen si se envía
-                $nombreArchivo = obtenerFotoActualAlumno($conexion, $idUsuario);
-                if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
-                    $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
-                    $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
-
-                    if (!in_array(strtolower($extension), $extensionesPermitidas)) {
-                        throw new Exception("Formato de imagen no válido");
-                    }
-
-                    if ($archivo['size'] > 2 * 1024 * 1024) {
-                        throw new Exception("La imagen es demasiado grande (máx 2MB)");
-                    }
-
-                    $nombreArchivo = uniqid('foto_') . '.' . $extension;
-                    $rutaDestino = "../uploads/" . $nombreArchivo;
-
-                    if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
-                        throw new Exception("Error al subir la imagen");
-                    }
-                }
-
-                // Llamar a función para actualizar datos del alumno
-                $stmt = $conexion->prepare("UPDATE alumnos SET nombre = ?, apellidos = ?, telefono = ?, foto = ? WHERE id = ?");
-                $stmt->bind_param("ssssi", $datos['nombre'], $datos['apellidos'], $datos['telefono'], $nombreArchivo, $idUsuario);
-                $stmt->execute();
-
-                echo json_encode(["mensaje" => "Datos actualizados correctamente"]);
+                echo json_encode($resultado);
                 http_response_code(200);
-
             } catch (Exception $e) {
                 http_response_code(400);
                 echo json_encode(["error" => $e->getMessage()]);

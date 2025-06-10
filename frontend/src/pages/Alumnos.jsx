@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaUserGraduate, FaFilter, FaTrash, FaTimes, FaEdit, FaSave, FaPlus, FaPhone, FaIdCard, FaGraduationCap, FaSchool, FaUser } from "react-icons/fa";
+import { FaUserGraduate, FaFilter, FaTrash, FaTimes, FaLock,  FaEdit, FaSave, FaPlus, FaPhone, FaIdCard, FaGraduationCap, FaSchool, FaUser } from "react-icons/fa";
 import toast, { Toaster } from 'react-hot-toast';
 import validarAlumno from '../validators/ValidacionAlumnos';
 
@@ -184,7 +184,7 @@ function Alumnos() {
             Primaria: ["1º", "2º", "3º", "4º", "5º", "6º"],
             ESO: ["1º", "2º", "3º", "4º"],
             Bachillerato: ["1º", "2º"],
-          };
+        };
 
         setCursosDisponibles(cursosPorTipo[alumno.tipo]);
 
@@ -219,6 +219,9 @@ function Alumnos() {
             formData.append('tipo', formularioEdicion.tipo);
             formData.append('clase', formularioEdicion.clase);
 
+            if (formularioEdicion.password) {
+                formData.append('password', formularioEdicion.password);
+            }
 
             // Agregar nueva imagen si se seleccionó
             const inputFile = document.getElementById('fotoEdicion');
@@ -279,6 +282,10 @@ function Alumnos() {
             form.append("apellidos", formData.apellidos);
             form.append("telefono", formData.telefono);
             form.append("foto", imagenSeleccionada || formData.foto);
+
+            if (formData.password) {
+                form.append("password", formData.password);
+            }
 
             const res = await fetch(`http://localhost/Schoolmatic/backend/api/apiAlumno.php`, {
                 method: "POST",
@@ -1059,6 +1066,20 @@ function Alumnos() {
                                             </select>
                                         </div>
 
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Nueva Contraseña (dejar en blanco para no cambiar)
+                                            </label>
+                                            <input
+                                                type="password"
+                                                name="password"
+                                                value={formularioEdicion.password || ""}
+                                                onChange={handleChangeEdicion}
+                                                placeholder="Nueva contraseña"
+                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+
                                         <div className="md:col-span-2">
                                             <label className="block text-sm font-medium text-gray-700 mb-3">
                                                 Foto del Alumno
@@ -1152,26 +1173,32 @@ function Alumnos() {
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Nombre
                                         </label>
-                                        <input
-                                            type="text"
-                                            value={formData.nombre || ""}
-                                            onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                            disabled={!edicion}
-                                        />
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={formData.nombre || ""}
+                                                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                disabled={!edicion}
+                                            />
+                                            <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                        </div>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Apellidos
                                         </label>
-                                        <input
-                                            type="text"
-                                            value={formData.apellidos || ""}
-                                            onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
-                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                            disabled={!edicion}
-                                        />
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={formData.apellidos || ""}
+                                                onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
+                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                disabled={!edicion}
+                                            />
+                                            <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                        </div>
                                     </div>
 
                                     <div>
@@ -1194,48 +1221,76 @@ function Alumnos() {
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             DNI
                                         </label>
-                                        <input
-                                            type="text"
-                                            value={formData.dni || ""}
-                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
-                                            disabled
-                                        />
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={formData.dni || ""}
+                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
+                                                disabled
+                                            />
+                                            <FaIdCard className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                        </div>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Curso
                                         </label>
-                                        <input
-                                            type="text"
-                                            value={formData.curso || ""}
-                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
-                                            disabled
-                                        />
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={formData.curso || ""}
+                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
+                                                disabled
+                                            />
+                                            <FaGraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                        </div>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Tipo
                                         </label>
-                                        <input
-                                            type="text"
-                                            value={formData.tipo || ""}
-                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
-                                            disabled
-                                        />
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={formData.tipo || ""}
+                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
+                                                disabled
+                                            />
+                                            <FaFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                        </div>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Clase
                                         </label>
-                                        <input
-                                            type="text"
-                                            value={formData.clase || ""}
-                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
-                                            disabled
-                                        />
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={formData.clase || ""}
+                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 bg-gray-100"
+                                                disabled
+                                            />
+                                            <FaSchool className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Nueva Contraseña (dejar en blanco para no cambiar)
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                type="password"
+                                                value={formData.password || ""}
+                                                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                disabled={!edicion}
+                                            />
+                                            <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                        </div>
                                     </div>
 
                                     <div className="md:col-span-2">

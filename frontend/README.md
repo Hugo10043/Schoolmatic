@@ -1,7 +1,5 @@
 # React + Vite
 
-Poder cambiar contraseñas desde mis datos
-
-Cambiar lo del token. MI CLAVE
+Organizar fichero de funciones.
 
 <!-- Login recuperar contraseña. -->

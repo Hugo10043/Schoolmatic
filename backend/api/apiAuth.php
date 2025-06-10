@@ -15,28 +15,10 @@ try {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $datos = json_decode(file_get_contents("php://input"), true);
+    $resultado = autenticarUsuario($conexion, $datos);
 
-    if (empty($datos['usuario']) || empty($datos['password'])) {
-        http_response_code(400);
-        echo json_encode(["error" => "Credenciales incompletas"]);
-        die();
-    }
-
-    $usuarioValido = validarCredenciales($conexion, $datos['usuario'], $datos['password']);
-
-    if (!$usuarioValido) {
-        http_response_code(401);
-        echo json_encode(["error" => "Credenciales inválidas"]);
-        die();
-    }
-
-    $token = generarJWT($usuarioValido);
-
-    echo json_encode([
-        'token' => $token,
-        'usuario' => $usuarioValido['usuario'],
-        'rol' => $usuarioValido['rol']
-    ]);
+    http_response_code($resultado['http']);
+    echo json_encode($resultado['respuesta']);
 } else {
     http_response_code(405);
     echo json_encode(["error" => "Método no permitido"]);

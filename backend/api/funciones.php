@@ -1,6 +1,6 @@
 <?php
 ////////////////////// AUTENTICACIÓN //////////////////////
-const CLAVE_SECRETA = 'tu_clave_secreta_ultra_segura'; // Cambiar por una clave segura
+const CLAVE_SECRETA = 'clave_escuela.001';
 
 function generarJWT($datosUsuario)
 {
@@ -247,7 +247,7 @@ function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, 
         empty(trim($tipo)) ||
         empty(trim($clase)) ||
         empty(trim($usuario)) ||
-        empty(trim($password))  
+        empty(trim($password))
     ) {
         return [
             "http" => 400,
@@ -317,30 +317,23 @@ function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni,
 
         $sentencia = $conexionBD->prepare($consulta);
         $sentencia->bind_param(
-            "ssisssssi", 
-            $nombre, 
-            $apellidos, 
-            $telefono, 
-            $dni, 
-            $curso, 
-            $tipo, 
-            $clase, 
-            $foto, 
+            "ssisssssi",
+            $nombre,
+            $apellidos,
+            $telefono,
+            $dni,
+            $curso,
+            $tipo,
+            $clase,
+            $foto,
             $id
         );
-        
-        $sentencia->execute();
 
-        if ($sentencia->affected_rows === 0) {
-            return [
-                "http" => 400,
-                "respuesta" => ["error" => "No se realizaron cambios"]
-            ];
-        }
+        $sentencia->execute();
 
         // Obtener datos actualizados
         $alumnoActualizado = obtenerAlumnoPorId($conexionBD, $id)["respuesta"]["datos"];
-        
+
         return [
             "http" => 200,
             "respuesta" => [
@@ -403,6 +396,224 @@ function borrarAlumno($conexionBD, $id)
         $salida["respuesta"] = ["error" => "Error en los datos"];
     }
     return $salida;
+}
+
+
+function actualizarPasswordUsuario($conexion, $usuario_id, $nuevaPassword)
+{
+    $nuevaPasswordHash = password_hash($nuevaPassword, PASSWORD_DEFAULT);
+    $stmt = $conexion->prepare("UPDATE usuarios SET password_hash = ? WHERE id = ?");
+    $stmt->bind_param("si", $nuevaPasswordHash, $usuario_id);
+    return $stmt->execute();
+}
+
+function obtenerUsuarioIdDeAlumno($conexion, $alumno_id)
+{
+    $stmt = $conexion->prepare("SELECT usuario_id FROM alumnos WHERE id = ?");
+    $stmt->bind_param("i", $alumno_id);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+    if ($fila = $resultado->fetch_assoc()) {
+        return $fila['usuario_id'];
+    }
+    return null;
+}
+
+function actualizarDatosAlumnoBasico($conexion, $usuario_id, $nombre, $apellidos, $telefono, $foto)
+{
+    $stmt = $conexion->prepare("UPDATE alumnos SET nombre = ?, apellidos = ?, telefono = ?, foto = ? WHERE usuario_id = ?");
+    $stmt->bind_param("ssssi", $nombre, $apellidos, $telefono, $foto, $usuario_id);
+    return $stmt->execute();
+}
+
+function obtenerFotoActualAlumnoPorUsuarioId($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("SELECT foto FROM alumnos WHERE usuario_id = ?");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+    if ($fila = $resultado->fetch_assoc()) {
+        return $fila['foto'];
+    }
+    return 'default.png';
+}
+
+function procesarImagenAlumno($archivo)
+{
+    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+        $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
+        $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
+
+        if (!in_array(strtolower($extension), $extensionesPermitidas)) {
+            throw new Exception("Formato de imagen no válido");
+        }
+
+        if ($archivo['size'] > 2 * 1024 * 1024) {
+            throw new Exception("La imagen es demasiado grande (máx 2MB)");
+        }
+
+        $nombreArchivo = uniqid('alumno_') . '.' . $extension;
+        $rutaDestino = "../uploads/" . $nombreArchivo;
+
+        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+            throw new Exception("Error al subir la imagen");
+        }
+
+        return $nombreArchivo;
+    }
+    return null;
+}
+
+function actualizarAlumnoAdmin($conexion, $id, $datos, $archivo)
+{
+    // Procesar imagen
+    $nombreArchivo = obtenerFotoActualAlumno($conexion, $id);
+    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+        $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
+        $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
+
+        if (!in_array(strtolower($extension), $extensionesPermitidas)) {
+            return ["http" => 400, "respuesta" => ["error" => "Formato de imagen no válido"]];
+        }
+
+        if ($archivo['size'] > 2 * 1024 * 1024) {
+            return ["http" => 400, "respuesta" => ["error" => "La imagen es demasiado grande (máx 2MB)"]];
+        }
+
+        $nombreArchivo = uniqid('alumno_') . '.' . $extension;
+        $rutaDestino = "../uploads/" . $nombreArchivo;
+
+        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+            return ["http" => 500, "respuesta" => ["error" => "Error al subir la imagen"]];
+        }
+    }
+
+    // Actualizar datos del alumno
+    $resultado = modificarAlumno(
+        $conexion,
+        $id,
+        $datos["nombre"],
+        $datos["apellidos"],
+        $datos["telefono"],
+        $datos["dni"],
+        $datos["curso"],
+        $datos["tipo"],
+        $datos["clase"],
+        $nombreArchivo
+    );
+
+    // Actualizar contraseña si se proporciona
+    if (isset($datos["password"]) && !empty(trim($datos["password"]))) {
+        $usuario_id = obtenerUsuarioIdDeAlumno($conexion, $id);
+        if ($usuario_id) {
+            actualizarPasswordUsuario($conexion, $usuario_id, $datos["password"]);
+        }
+    }
+
+    return $resultado;
+}
+
+function crearNuevoAlumno($conexion, $datos, $archivo)
+{
+    $camposRequeridos = [
+        'nombre',
+        'apellidos',
+        'telefono',
+        'dni',
+        'curso',
+        'tipo',
+        'clase',
+        'usuario',
+        'password'
+    ];
+
+    foreach ($camposRequeridos as $campo) {
+        if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
+            throw new Exception("Falta el campo: $campo");
+        }
+    }
+
+    $nombreArchivo = 'default.png';
+    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+        $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
+        $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
+
+        if (!in_array(strtolower($extension), $extensionesPermitidas)) {
+            throw new Exception("Formato de imagen no válido");
+        }
+        if ($archivo['size'] > 2 * 1024 * 1024) {
+            throw new Exception("La imagen es demasiado grande (máx 2MB)");
+        }
+        $nombreArchivo = uniqid('alumno_') . '.' . $extension;
+        $rutaDestino = "../uploads/" . $nombreArchivo;
+        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+            throw new Exception("Error al subir la imagen");
+        }
+    }
+
+    return crearAlumno(
+        $conexion,
+        $datos['nombre'],
+        $datos['apellidos'],
+        $datos['telefono'],
+        $datos['dni'],
+        $datos['curso'],
+        $datos['tipo'],
+        $datos['clase'],
+        $nombreArchivo,
+        $datos['usuario'],
+        $datos['password']
+    );
+}
+
+function actualizarAlumnoPropio($conexion, $usuario_id, $datos, $archivo)
+{
+    $camposRequeridos = ['nombre', 'apellidos', 'telefono'];
+    foreach ($camposRequeridos as $campo) {
+        if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
+            throw new Exception("Falta el campo: $campo");
+        }
+    }
+
+    $nombreArchivo = obtenerFotoActualAlumnoPorUsuarioId($conexion, $usuario_id);
+    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+        $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
+        $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
+
+        if (!in_array(strtolower($extension), $extensionesPermitidas)) {
+            throw new Exception("Formato de imagen no válido");
+        }
+
+        if ($archivo['size'] > 2 * 1024 * 1024) {
+            throw new Exception("La imagen es demasiado grande (máx 2MB)");
+        }
+
+        $nombreArchivo = uniqid('foto_') . '.' . $extension;
+        $rutaDestino = "../uploads/" . $nombreArchivo;
+
+        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+            throw new Exception("Error al subir la imagen");
+        }
+    }
+
+    if (
+        !actualizarDatosAlumnoBasico(
+            $conexion,
+            $usuario_id,
+            $datos['nombre'],
+            $datos['apellidos'],
+            $datos['telefono'],
+            $nombreArchivo
+        )
+    ) {
+        throw new Exception("Error al actualizar los datos");
+    }
+
+    if (isset($datos["password"]) && !empty(trim($datos["password"]))) {
+        actualizarPasswordUsuario($conexion, $usuario_id, $datos["password"]);
+    }
+
+    return ["mensaje" => "Datos actualizados correctamente"];
 }
 
 //////////////////////PROFESORES
@@ -597,13 +808,9 @@ function modificarProfesor($conexionBD, $id, $nombre, $apellidos, $dni, $materia
         $sentencia->bind_param("sssssi", $nombre, $apellidos, $dni, $materia, $foto, $id);
         $sentencia->execute();
 
-        if ($sentencia->affected_rows === 0) {
-            $salida["http"] = 400;
-            $salida["respuesta"] = ["error" => "Profesor no modificado. Los datos son los mismos."];
-        } else {
-            $salida["http"] = 200;
-            $salida["respuesta"] = ["mensaje" => "Modificación realizada"];
-        }
+        $salida["http"] = 200;
+        $salida["respuesta"] = ["mensaje" => "Modificación realizada"];
+
         $sentencia->close();
 
     } else {
@@ -659,4 +866,464 @@ function borrarProfesor($conexionBD, $id)
         $salida["respuesta"] = ["error" => "Error en los datos"];
     }
     return $salida;
+}
+
+function obtenerIdProfesorPorUsuarioId($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("SELECT id FROM profesores WHERE usuario_id = ?");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+    if ($fila = $resultado->fetch_assoc()) {
+        return $fila['id'];
+    }
+    return null;
+}
+
+function obtenerUsuarioIdDeProfesor($conexion, $id_profesor)
+{
+    $stmt = $conexion->prepare("SELECT usuario_id FROM profesores WHERE id = ?");
+    $stmt->bind_param("i", $id_profesor);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+    if ($fila = $resultado->fetch_assoc()) {
+        return $fila['usuario_id'];
+    }
+    return null;
+}
+
+function procesarImagenProfesor($archivo)
+{
+    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+        $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
+        $extensionesPermitidas = ['jpg', 'jpeg', 'png'];
+
+        if (!in_array(strtolower($extension), $extensionesPermitidas)) {
+            throw new Exception("Formato de imagen no válido");
+        }
+
+        if ($archivo['size'] > 2 * 1024 * 1024) {
+            throw new Exception("La imagen es demasiado grande (máx 2MB)");
+        }
+
+        $nombreArchivo = uniqid('profesor_') . '.' . $extension;
+        $rutaDestino = "../uploads/" . $nombreArchivo;
+
+        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+            throw new Exception("Error al subir la imagen");
+        }
+
+        return $nombreArchivo;
+    }
+    return null;
+}
+
+function actualizarProfesorAdmin($conexion, $id, $datos, $archivo)
+{
+    $nombreArchivo = obtenerFotoActualProfesor($conexion, $id);
+
+    try {
+        if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+            $nuevaImagen = procesarImagenProfesor($archivo);
+            if ($nuevaImagen) {
+                $nombreArchivo = $nuevaImagen;
+            }
+        }
+
+        $resultado = modificarProfesor(
+            $conexion,
+            $id,
+            $datos['nombre'],
+            $datos['apellidos'],
+            $datos['dni'],
+            $datos['materia'],
+            $nombreArchivo
+        );
+
+        if (isset($datos["password"]) && !empty(trim($datos["password"]))) {
+            $usuario_id = obtenerUsuarioIdDeProfesor($conexion, $id);
+            if ($usuario_id) {
+                actualizarPasswordUsuario($conexion, $usuario_id, $datos["password"]);
+            }
+        }
+
+        return $resultado;
+
+    } catch (Exception $e) {
+        return [
+            "http" => 400,
+            "respuesta" => ["error" => $e->getMessage()]
+        ];
+    }
+}
+
+function crearNuevoProfesor($conexion, $datos, $archivo)
+{
+    $camposRequeridos = ['nombre', 'apellidos', 'dni', 'materia', 'usuario', 'password'];
+    foreach ($camposRequeridos as $campo) {
+        if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
+            throw new Exception("Falta el campo: $campo");
+        }
+    }
+
+    $nombreArchivo = 'default.png';
+    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+        $nuevaImagen = procesarImagenProfesor($archivo);
+        if ($nuevaImagen) {
+            $nombreArchivo = $nuevaImagen;
+        }
+    }
+
+    return crearProfesor(
+        $conexion,
+        $datos['nombre'],
+        $datos['apellidos'],
+        $datos['dni'],
+        $datos['materia'],
+        $nombreArchivo,
+        $datos['usuario'],
+        $datos['password']
+    );
+}
+
+function actualizarProfesorPropio($conexion, $usuario_id, $datos, $archivo)
+{
+    $camposRequeridos = ['nombre', 'apellidos', 'materia'];
+    foreach ($camposRequeridos as $campo) {
+        if (!isset($datos[$campo]) || trim($datos[$campo]) === '') {
+            throw new Exception("Falta el campo: $campo");
+        }
+    }
+
+    $id_profesor = obtenerIdProfesorPorUsuarioId($conexion, $usuario_id);
+    if (!$id_profesor) {
+        throw new Exception("Profesor no encontrado");
+    }
+
+    $nombreArchivo = obtenerFotoActualProfesor($conexion, $id_profesor);
+    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+        $nuevaImagen = procesarImagenProfesor($archivo);
+        if ($nuevaImagen) {
+            $nombreArchivo = $nuevaImagen;
+        }
+    }
+
+    $stmt = $conexion->prepare("UPDATE profesores SET nombre = ?, apellidos = ?, materia = ?, foto = ? WHERE id = ?");
+    $stmt->bind_param("ssssi", $datos['nombre'], $datos['apellidos'], $datos['materia'], $nombreArchivo, $id_profesor);
+
+    if (!$stmt->execute()) {
+        throw new Exception("Error al actualizar los datos");
+    }
+
+    if (isset($datos["password"]) && !empty(trim($datos["password"]))) {
+        actualizarPasswordUsuario($conexion, $usuario_id, $datos["password"]);
+    }
+
+    return ["mensaje" => "Datos actualizados correctamente"];
+}
+
+
+//////////////////////ASISTENCIAS
+
+
+function obtenerProfesores($conexion)
+{
+    $stmt = $conexion->prepare("SELECT id, nombre, apellidos FROM profesores");
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+function obtenerClasesDeProfesor($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("
+        SELECT pc.tipo_curso, pc.curso, pc.clase 
+        FROM profesor_clases pc
+        INNER JOIN profesores p ON pc.id_profesor = p.id
+        WHERE p.usuario_id = ?
+    ");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+function obtenerAlumnosPorClaseYFecha($conexion, $tipo, $curso, $clase, $fecha)
+{
+    $stmt = $conexion->prepare("
+        SELECT 
+            a.id, 
+            a.nombre, 
+            a.apellidos, 
+            a.dni, 
+            a.foto,
+            asis.estado AS estado_existente
+        FROM alumnos a
+        LEFT JOIN asistencias asis 
+            ON a.id = asis.id_alumno 
+            AND asis.fecha = ?
+        WHERE a.tipo = ? 
+        AND a.curso = ? 
+        AND a.clase = ?
+    ");
+    $stmt->bind_param("ssss", $fecha, $tipo, $curso, $clase);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+function obtenerAsistenciasDeAlumno($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("
+        SELECT a.id, a.fecha, a.estado, a.comentario
+        FROM asistencias a
+        INNER JOIN alumnos al ON a.id_alumno = al.id
+        WHERE al.usuario_id = ?
+        ORDER BY a.fecha DESC
+    ");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+function obtenerIdAlumnoPorUsuarioId($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("SELECT id FROM alumnos WHERE usuario_id = ?");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    return $result->num_rows > 0 ? $result->fetch_assoc() : null;
+}
+
+function guardarAsistencia($conexion, $alumno_id, $fecha, $estado, $id_profesor)
+{
+    // Verificar si ya existe
+    $stmtCheck = $conexion->prepare("SELECT id FROM asistencias WHERE id_alumno = ? AND fecha = ?");
+    $stmtCheck->bind_param("is", $alumno_id, $fecha);
+    $stmtCheck->execute();
+    $existing = $stmtCheck->get_result()->fetch_assoc();
+
+    if ($existing) {
+        $stmt = $conexion->prepare("UPDATE asistencias SET estado = ?, id_profesor = ? WHERE id = ?");
+        $stmt->bind_param("sii", $estado, $id_profesor, $existing['id']);
+    } else {
+        $stmt = $conexion->prepare("INSERT INTO asistencias (id_alumno, id_profesor, fecha, estado) VALUES (?, ?, ?, ?)");
+        $stmt->bind_param("iiss", $alumno_id, $id_profesor, $fecha, $estado);
+    }
+
+    return $stmt->execute();
+}
+
+function asignarClaseAProfesor($conexion, $id_profesor, $tipo_curso, $curso, $clase)
+{
+    $stmt = $conexion->prepare("INSERT INTO profesor_clases (id_profesor, tipo_curso, curso, clase) VALUES (?, ?, ?, ?)");
+    $stmt->bind_param("isss", $id_profesor, $tipo_curso, $curso, $clase);
+    return $stmt->execute();
+}
+
+function justificarFalta($conexion, $id_asistencia, $id_alumno, $comentario)
+{
+    $stmt = $conexion->prepare("
+        UPDATE asistencias 
+        SET estado = 'justificada', comentario = ?
+        WHERE id = ? AND id_alumno = ?
+    ");
+    $stmt->bind_param("sii", $comentario, $id_asistencia, $id_alumno);
+    return $stmt->execute();
+}
+
+
+////////////////////////AUNTENTICACION
+
+function autenticarUsuario($conexion, $datos)
+{
+    if (empty($datos['usuario']) || empty($datos['password'])) {
+        return [
+            'http' => 400,
+            'respuesta' => ["error" => "Credenciales incompletas"]
+        ];
+    }
+
+    $usuarioValido = validarCredenciales($conexion, $datos['usuario'], $datos['password']);
+
+    if (!$usuarioValido) {
+        return [
+            'http' => 401,
+            'respuesta' => ["error" => "Credenciales inválidas"]
+        ];
+    }
+
+    $token = generarJWT($usuarioValido);
+
+    return [
+        'http' => 200,
+        'respuesta' => [
+            'token' => $token,
+            'usuario' => $usuarioValido['usuario'],
+            'rol' => $usuarioValido['rol']
+        ]
+    ];
+}
+
+
+
+//////////////////////////NOTAS
+
+
+function obtenerMateriaProfesor($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("SELECT materia FROM profesores WHERE usuario_id = ?");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_assoc()['materia'];
+}
+
+function obtenerIdProfesor($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("SELECT id FROM profesores WHERE usuario_id = ?");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    return $result->num_rows > 0 ? $result->fetch_assoc()['id'] : null;
+}
+
+function obtenerAlumnosConNotas($conexion, $tipo, $curso, $clase, $trimestre, $id_profesor, $materia)
+{
+    $stmt = $conexion->prepare("
+        SELECT a.id, a.nombre, a.apellidos, a.foto, n.nota 
+        FROM alumnos a
+        LEFT JOIN notas n ON a.id = n.id_alumno 
+            AND n.trimestre = ?
+            AND n.id_profesor = ?
+            AND n.materia = ?
+        WHERE a.tipo = ? 
+        AND a.curso = ? 
+        AND a.clase = ?
+    ");
+    $stmt->bind_param(
+        "sissss",
+        $trimestre,
+        $id_profesor,
+        $materia,
+        $tipo,
+        $curso,
+        $clase
+    );
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+function obtenerNotasDeAlumno($conexion, $id_alumno)
+{
+    $stmt = $conexion->prepare("
+        SELECT n.trimestre, n.materia, n.nota, p.nombre AS profesor_nombre, p.apellidos AS profesor_apellidos 
+        FROM notas n
+        INNER JOIN profesores p ON n.id_profesor = p.id
+        WHERE n.id_alumno = ?
+        ORDER BY n.materia, n.trimestre
+    ");
+    $stmt->bind_param("i", $id_alumno);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+function obtenerInfoAlumno($conexion, $id_alumno)
+{
+    $stmt = $conexion->prepare("
+        SELECT nombre, apellidos, curso, tipo, clase 
+        FROM alumnos 
+        WHERE id = ?
+    ");
+    $stmt->bind_param("i", $id_alumno);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_assoc();
+}
+
+function obtenerResumenMedias($conexion, $trimestre = null)
+{
+    $query = "
+        SELECT 
+            a.tipo, 
+            a.curso, 
+            a.clase,
+            n.materia,
+            AVG(n.nota) as media
+        FROM notas n
+        INNER JOIN alumnos a ON n.id_alumno = a.id
+    ";
+
+    $params = [];
+    $tipos = "";
+
+    if ($trimestre) {
+        $query .= " WHERE n.trimestre = ?";
+        $params[] = $trimestre;
+        $tipos .= "s";
+    }
+
+    $query .= " GROUP BY a.tipo, a.curso, a.clase, n.materia";
+
+    $stmt = $conexion->prepare($query);
+
+    if (!empty($params)) {
+        $stmt->bind_param($tipos, ...$params);
+    }
+
+    $stmt->execute();
+    $medias = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+
+    // Agrupar resultados
+    $resumen = [];
+    foreach ($medias as $media) {
+        $clave = $media['tipo'] . '_' . $media['curso'] . '_' . $media['clase'];
+
+        if (!isset($resumen[$clave])) {
+            $resumen[$clave] = [
+                'tipo' => $media['tipo'],
+                'curso' => $media['curso'],
+                'clase' => $media['clase'],
+                'materias' => []
+            ];
+        }
+
+        $resumen[$clave]['materias'][$media['materia']] = $media['media'];
+    }
+
+    return array_values($resumen);
+}
+
+function guardarNotas($conexion, $id_profesor, $materia, $trimestre, $notas)
+{
+    $stmt = $conexion->prepare("
+        INSERT INTO notas 
+        (id_alumno, id_profesor, trimestre, materia, nota, fecha_registro)
+        VALUES (?, ?, ?, ?, ?, CURDATE())
+        ON DUPLICATE KEY UPDATE
+        nota = VALUES(nota)
+    ");
+
+    $conexion->begin_transaction();
+
+    try {
+        foreach ($notas as $nota) {
+            if ($nota['nota'] === null || $nota['nota'] === "")
+                continue;
+
+            $stmt->bind_param(
+                "iissd",
+                $nota['id_alumno'],
+                $id_profesor,
+                $trimestre,
+                $materia,
+                $nota['nota']
+            );
+
+            if (!$stmt->execute()) {
+                throw new Exception("Error al guardar nota: " . $stmt->error);
+            }
+        }
+
+        $conexion->commit();
+        return true;
+    } catch (Exception $e) {
+        $conexion->rollback();
+        throw $e;
+    }
 }

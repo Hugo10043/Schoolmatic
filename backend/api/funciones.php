@@ -62,7 +62,38 @@ function validarCredenciales($conexion, $usuario, $password)
     ];
 }
 
+function autenticarUsuario($conexion, $datos)
+{
+    if (empty($datos['usuario']) || empty($datos['password'])) {
+        return [
+            'http' => 400,
+            'respuesta' => ["error" => "Credenciales incompletas"]
+        ];
+    }
 
+    $usuarioValido = validarCredenciales($conexion, $datos['usuario'], $datos['password']);
+
+    if (!$usuarioValido) {
+        return [
+            'http' => 401,
+            'respuesta' => ["error" => "Credenciales inválidas"]
+        ];
+    }
+
+    $token = generarJWT($usuarioValido);
+
+    return [
+        'http' => 200,
+        'respuesta' => [
+            'token' => $token,
+            'usuario' => $usuarioValido['usuario'],
+            'rol' => $usuarioValido['rol']
+        ]
+    ];
+}
+
+
+////////////////////// CORS //////////////////////
 function configurarCORS()
 {
     header("Access-Control-Allow-Origin: http://localhost:5173");
@@ -80,6 +111,7 @@ function configurarCORS()
 configurarCORS();
 
 
+////////////////////// PAGINACIÓN //////////////////////
 function generarLinkConFiltros($paginaActual, $total, $limite, $direccion, $filtros, $api)
 {
     $nuevaPagina = $paginaActual + $direccion;
@@ -98,6 +130,7 @@ function generarLinkConFiltros($paginaActual, $total, $limite, $direccion, $filt
     return "http://localhost/Schoolmatic/backend/api/{$api}.php?page={$nuevaPagina}&limit={$limite}{$queryParams}";
 }
 
+
 ////////////////////// USUARIOS //////////////////////
 function crearUsuario($conexionBD, $usuario, $password, $rol)
 {
@@ -109,8 +142,16 @@ function crearUsuario($conexionBD, $usuario, $password, $rol)
     return $conexionBD->insert_id;
 }
 
-//////////////////////ALUMNOS
+function actualizarPasswordUsuario($conexion, $usuario_id, $nuevaPassword)
+{
+    $nuevaPasswordHash = password_hash($nuevaPassword, PASSWORD_DEFAULT);
+    $stmt = $conexion->prepare("UPDATE usuarios SET password_hash = ? WHERE id = ?");
+    $stmt->bind_param("si", $nuevaPasswordHash, $usuario_id);
+    return $stmt->execute();
+}
 
+
+////////////////////// ALUMNOS //////////////////////
 function obtenerAlumnoPorId($conexionBD, $id)
 {
     $consulta = "SELECT * FROM alumnos WHERE id = ?";
@@ -120,19 +161,15 @@ function obtenerAlumnoPorId($conexionBD, $id)
     $resultado = $sentencia->get_result();
 
     if ($resultado->num_rows === 1) {
-
         $producto = $resultado->fetch_assoc();
-
         $salida["http"] = 200;
         $salida["respuesta"] = ["datos" => $producto];
-
     } else {
         $salida["http"] = 404;
         $salida["respuesta"] = ["error" => "Alumno no encontrado"];
     }
 
     $sentencia->close();
-
     return $salida;
 }
 
@@ -291,8 +328,6 @@ function obtenerFotoActualAlumno($conexion, $id)
     return 'default.png';
 }
 
-
-
 function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto)
 {
     // Validar campos básicos
@@ -396,15 +431,6 @@ function borrarAlumno($conexionBD, $id)
         $salida["respuesta"] = ["error" => "Error en los datos"];
     }
     return $salida;
-}
-
-
-function actualizarPasswordUsuario($conexion, $usuario_id, $nuevaPassword)
-{
-    $nuevaPasswordHash = password_hash($nuevaPassword, PASSWORD_DEFAULT);
-    $stmt = $conexion->prepare("UPDATE usuarios SET password_hash = ? WHERE id = ?");
-    $stmt->bind_param("si", $nuevaPasswordHash, $usuario_id);
-    return $stmt->execute();
 }
 
 function obtenerUsuarioIdDeAlumno($conexion, $alumno_id)
@@ -616,8 +642,17 @@ function actualizarAlumnoPropio($conexion, $usuario_id, $datos, $archivo)
     return ["mensaje" => "Datos actualizados correctamente"];
 }
 
-//////////////////////PROFESORES
+function obtenerIdAlumnoPorUsuarioId($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("SELECT id FROM alumnos WHERE usuario_id = ?");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    return $result->num_rows > 0 ? $result->fetch_assoc() : null;
+}
 
+
+////////////////////// PROFESORES //////////////////////
 function obtenerProfesorPorId($conexionBD, $id)
 {
     $consulta = "SELECT * FROM profesores WHERE id = ?";
@@ -768,7 +803,6 @@ function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto, 
     }
 
     try {
-
         // Crear usuario
         $usuario_id = crearUsuario($conexionBD, $usuario, $password, 'profesor');
 
@@ -795,7 +829,6 @@ function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto, 
 function modificarProfesor($conexionBD, $id, $nombre, $apellidos, $dni, $materia, $foto)
 {
     if (is_numeric($id) && trim($nombre) !== "" && trim($apellidos) !== "" && trim($dni) !== "" && trim($materia) !== "" && trim($foto) !== "") {
-
         $consulta = "UPDATE profesores SET 
             nombre = ?, 
             apellidos = ?, 
@@ -812,7 +845,6 @@ function modificarProfesor($conexionBD, $id, $nombre, $apellidos, $dni, $materia
         $salida["respuesta"] = ["mensaje" => "Modificación realizada"];
 
         $sentencia->close();
-
     } else {
         $salida["http"] = 400;
         $salida["respuesta"] = ["error" => "Error en los datos"];
@@ -1022,10 +1054,6 @@ function actualizarProfesorPropio($conexion, $usuario_id, $datos, $archivo)
     return ["mensaje" => "Datos actualizados correctamente"];
 }
 
-
-//////////////////////ASISTENCIAS
-
-
 function obtenerProfesores($conexion)
 {
     $stmt = $conexion->prepare("SELECT id, nombre, apellidos FROM profesores");
@@ -1046,6 +1074,25 @@ function obtenerClasesDeProfesor($conexion, $usuario_id)
     return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 }
 
+function obtenerMateriaProfesor($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("SELECT materia FROM profesores WHERE usuario_id = ?");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_assoc()['materia'];
+}
+
+function obtenerIdProfesor($conexion, $usuario_id)
+{
+    $stmt = $conexion->prepare("SELECT id FROM profesores WHERE usuario_id = ?");
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    return $result->num_rows > 0 ? $result->fetch_assoc()['id'] : null;
+}
+
+
+////////////////////// ASISTENCIAS //////////////////////
 function obtenerAlumnosPorClaseYFecha($conexion, $tipo, $curso, $clase, $fecha)
 {
     $stmt = $conexion->prepare("
@@ -1081,15 +1128,6 @@ function obtenerAsistenciasDeAlumno($conexion, $usuario_id)
     $stmt->bind_param("i", $usuario_id);
     $stmt->execute();
     return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-}
-
-function obtenerIdAlumnoPorUsuarioId($conexion, $usuario_id)
-{
-    $stmt = $conexion->prepare("SELECT id FROM alumnos WHERE usuario_id = ?");
-    $stmt->bind_param("i", $usuario_id);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    return $result->num_rows > 0 ? $result->fetch_assoc() : null;
 }
 
 function guardarAsistencia($conexion, $alumno_id, $fecha, $estado, $id_profesor)
@@ -1130,60 +1168,7 @@ function justificarFalta($conexion, $id_asistencia, $id_alumno, $comentario)
 }
 
 
-////////////////////////AUNTENTICACION
-
-function autenticarUsuario($conexion, $datos)
-{
-    if (empty($datos['usuario']) || empty($datos['password'])) {
-        return [
-            'http' => 400,
-            'respuesta' => ["error" => "Credenciales incompletas"]
-        ];
-    }
-
-    $usuarioValido = validarCredenciales($conexion, $datos['usuario'], $datos['password']);
-
-    if (!$usuarioValido) {
-        return [
-            'http' => 401,
-            'respuesta' => ["error" => "Credenciales inválidas"]
-        ];
-    }
-
-    $token = generarJWT($usuarioValido);
-
-    return [
-        'http' => 200,
-        'respuesta' => [
-            'token' => $token,
-            'usuario' => $usuarioValido['usuario'],
-            'rol' => $usuarioValido['rol']
-        ]
-    ];
-}
-
-
-
-//////////////////////////NOTAS
-
-
-function obtenerMateriaProfesor($conexion, $usuario_id)
-{
-    $stmt = $conexion->prepare("SELECT materia FROM profesores WHERE usuario_id = ?");
-    $stmt->bind_param("i", $usuario_id);
-    $stmt->execute();
-    return $stmt->get_result()->fetch_assoc()['materia'];
-}
-
-function obtenerIdProfesor($conexion, $usuario_id)
-{
-    $stmt = $conexion->prepare("SELECT id FROM profesores WHERE usuario_id = ?");
-    $stmt->bind_param("i", $usuario_id);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    return $result->num_rows > 0 ? $result->fetch_assoc()['id'] : null;
-}
-
+////////////////////// NOTAS //////////////////////
 function obtenerAlumnosConNotas($conexion, $tipo, $curso, $clase, $trimestre, $id_profesor, $materia)
 {
     $stmt = $conexion->prepare("

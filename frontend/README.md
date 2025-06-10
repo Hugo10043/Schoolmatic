@@ -1,5 +1,5 @@
 # React + Vite
 
-Organizar fichero de funciones.
+Comprobar que todo vaya bien, admin, alumno y profesor.
 
 <!-- Login recuperar contraseña. -->

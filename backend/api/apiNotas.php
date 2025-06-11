@@ -38,7 +38,7 @@ switch ($metodo) {
             $id_profesor = obtenerIdProfesor($conexion, $datosToken['sub']);
 
             if (isset($_GET['clases'])) {
-                $clases = obtenerClasesDeProfesor($conexion, $id_profesor);
+                $clases = obtenerClasesDeProfesor($conexion, $datosToken['sub']);
                 echo json_encode(["clases" => $clases]);
                 exit;
             }

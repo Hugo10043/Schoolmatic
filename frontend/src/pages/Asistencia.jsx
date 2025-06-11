@@ -19,7 +19,6 @@ const Asistencia = () => {
     const [fechaSeleccionada, setFechaSeleccionada] = useState(new Date().toISOString().split('T')[0]);
     const [expandedAsistencia, setExpandedAsistencia] = useState(null);
 
-    // Estados para errores
     const [erroresProfesor, setErroresProfesor] = useState({});
     const [erroresJustificacion, setErroresJustificacion] = useState({});
     const [erroresAdmin, setErroresAdmin] = useState({});
@@ -37,7 +36,6 @@ const Asistencia = () => {
         { valor: "Justificada", color: "bg-yellow-500", icono: <FaExclamationTriangle /> }
     ];
 
-    // Lógica para Profesor
     useEffect(() => {
         if (rol === 'profesor') {
             fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php?clases', {
@@ -77,7 +75,6 @@ const Asistencia = () => {
 
             setAlumnos(data.alumnos || []);
 
-            // Inicializar asistencias pendientes con valores existentes
             const asistenciasIniciales = {};
             data.alumnos.forEach(alumno => {
                 if (alumno.estado_existente) {
@@ -102,7 +99,6 @@ const Asistencia = () => {
         }
     }, [filtros.tipo, filtros.curso, filtros.clase, fechaSeleccionada, cargarAlumnos]);
 
-    // Lógica para Alumno
     useEffect(() => {
         if (rol === 'alumno') {
             fetch('http://localhost/Schoolmatic/backend/api/apiAsistencia.php', {
@@ -114,7 +110,6 @@ const Asistencia = () => {
     }, [rol]);
 
     const justificarFalta = async (asistenciaId, comentario) => {
-        // Validar antes de enviar
         const nuevosErrores = validarJustificacionAlumno(comentario);
         if (Object.keys(nuevosErrores).length > 0) {
             setErroresJustificacion(prev => ({ ...prev, [asistenciaId]: nuevosErrores.comentario }));
@@ -160,9 +155,7 @@ const Asistencia = () => {
         }
     };
 
-    // Función para guardar asistencias con validación
     const handleGuardarAsistencias = async () => {
-        // Validar antes de guardar
         const nuevosErrores = validarAsistenciaProfesor(asistenciasPendientes);
         setErroresProfesor(nuevosErrores);
 
@@ -263,7 +256,6 @@ const Asistencia = () => {
                         <p className="mt-2 opacity-90">Registra la asistencia de tus estudiantes</p>
                     </div>
 
-                    {/* Mostrar error general de profesor */}
                     {erroresProfesor.general && (
                         <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-center">
                             {erroresProfesor.general}
@@ -272,7 +264,7 @@ const Asistencia = () => {
 
                     <div className="bg-white rounded-xl shadow-md p-6 mb-8">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                            {/* Fecha */}
+
                             <div className="relative">
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
                                     Fecha
@@ -285,7 +277,6 @@ const Asistencia = () => {
                                 />
                             </div>
 
-                            {/* Tipo */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
                                     Nivel educativo
@@ -301,7 +292,6 @@ const Asistencia = () => {
                                 </select>
                             </div>
 
-                            {/* Curso */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
                                     Curso
@@ -322,7 +312,6 @@ const Asistencia = () => {
                                 </select>
                             </div>
 
-                            {/* Clase */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
                                     Clase
@@ -379,8 +368,7 @@ const Asistencia = () => {
                                                             ...prev,
                                                             [alumno.id]: estado.valor
                                                         }))}
-                                                        className={`flex items-center justify-center w-10 h-10 rounded-full text-white ${estado.color} ${
-                                                            asistenciasPendientes[alumno.id] === estado.valor
+                                                        className={`flex items-center justify-center w-10 h-10 rounded-full text-white ${estado.color} ${asistenciasPendientes[alumno.id] === estado.valor
                                                                 ? 'ring-2 ring-offset-2 ring-blue-500 scale-110'
                                                                 : 'opacity-80 hover:opacity-100'
                                                             } transition-all duration-200`}
@@ -544,7 +532,6 @@ const Asistencia = () => {
                         onSubmit={async (e) => {
                             e.preventDefault();
 
-                            // Validar antes de enviar
                             const nuevosErrores = validarAsignacionAdmin(filtros);
                             setErroresAdmin(nuevosErrores);
 
@@ -591,7 +578,6 @@ const Asistencia = () => {
                         className="bg-white rounded-xl shadow-md p-6"
                     >
                         <div className="space-y-5">
-                            {/* Select Profesor */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Seleccionar profesor
@@ -616,7 +602,6 @@ const Asistencia = () => {
                                 )}
                             </div>
 
-                            {/* Select Tipo */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Nivel educativo
@@ -639,7 +624,6 @@ const Asistencia = () => {
                                 )}
                             </div>
 
-                            {/* Select Curso */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Curso
@@ -663,7 +647,6 @@ const Asistencia = () => {
                                 )}
                             </div>
 
-                            {/* Select Clase */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Clase

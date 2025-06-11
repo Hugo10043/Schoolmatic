@@ -17,11 +17,11 @@ export const validarJustificacionAlumno = (comentario) => {
     if (!comentario.trim()) {
         errores.comentario = "La justificación es obligatoria";
     }
-    // Validar longitud mínima
+    // Validar longitud minima
     else if (comentario.trim().length < 10) {
         errores.comentario = "La justificación debe tener al menos 10 caracteres";
     }
-    // Validar longitud máxima
+    // Validar longitud maxima
     else if (comentario.trim().length > 500) {
         errores.comentario = "La justificación no puede exceder los 500 caracteres";
     }
@@ -32,22 +32,22 @@ export const validarJustificacionAlumno = (comentario) => {
 export const validarAsignacionAdmin = (filtros) => {
     const errores = {};
 
-    // Validar selección de profesor
+    // Validar profesor
     if (!filtros.id_profesor) {
         errores.id_profesor = "Seleccione un profesor";
     }
 
-    // Validar selección de nivel educativo
+    // Validar nivel educativo
     if (!filtros.tipo) {
         errores.tipo = "Seleccione un nivel educativo";
     }
 
-    // Validar selección de curso
+    // Validar curso
     if (!filtros.curso) {
         errores.curso = "Seleccione un curso";
     }
 
-    // Validar selección de clase
+    // Validar clase
     if (!filtros.clase) {
         errores.clase = "Seleccione una clase";
     }

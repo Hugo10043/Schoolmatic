@@ -1,4 +1,3 @@
-// src/components/ResumenNotas.jsx
 import { useEffect, useState, useCallback } from "react";
 import { Bar } from "react-chartjs-2";
 import {
@@ -11,7 +10,7 @@ import {
     Legend
 } from "chart.js";
 
-// Registrar componentes de Chart.js
+// Registrar componentes
 ChartJS.register(
     CategoryScale,
     LinearScale,
@@ -61,7 +60,6 @@ const ResumenNotas = () => {
             const data = JSON.parse(text);
             setDatos(data);
 
-            // Si es profesor, obtener su materia del primer curso
             if (rol === 'profesor' && data.length > 0) {
                 const materias = Object.keys(data[0].materias);
                 if (materias.length > 0) {
@@ -75,37 +73,19 @@ const ResumenNotas = () => {
         }
     }, [trimestre, rol]);
 
-    // Cargar datos automáticamente al cambiar el trimestre
     useEffect(() => {
-        if (rol) { // Solo cargar si tenemos el rol
+        if (rol) {
             cargarDatos();
         }
     }, [cargarDatos, trimestre, rol]);
 
-    // Preparar datos para el gráfico
     const prepararDatosGrafico = () => {
         const datosFiltrados = filtroCurso
             ? datos.filter(curso =>
                 `${curso.tipo}-${curso.curso}-${curso.clase}` === filtroCurso)
             : datos;
 
-        // Modo profesor: solo 1 materia
-        if (rol === 'profesor') {
-            return {
-                labels: datosFiltrados.map(curso =>
-                    `${curso.tipo} ${curso.curso} ${curso.clase}`
-                ),
-                datasets: [{
-                    label: materiaProfesor,
-                    data: datosFiltrados.map(curso =>
-                        curso.materias[materiaProfesor] || 0
-                    ),
-                    backgroundColor: 'rgba(54, 162, 235, 0.7)'
-                }]
-            };
-        }
-        // Modo admin: todas las materias
-        else {
+        if (rol === 'admin') {
             const materias = new Set();
             datosFiltrados.forEach(curso => {
                 Object.keys(curso.materias).forEach(materia => {
@@ -143,7 +123,6 @@ const ResumenNotas = () => {
     };
     const chartData = prepararDatosGrafico();
 
-    // Título dinámico
     const tituloGrafico = rol === 'profesor'
         ? `Media de ${materiaProfesor} - Trimestre ${trimestre}`
         : `Medias de Notas - Trimestre ${trimestre}`;
@@ -169,7 +148,6 @@ const ResumenNotas = () => {
         }
     };
 
-    // Obtener lista única de cursos para el filtro
     const cursosUnicos = datos.map(curso => ({
         id: `${curso.tipo}-${curso.curso}-${curso.clase}`,
         nombre: `${curso.tipo} ${curso.curso} ${curso.clase}`

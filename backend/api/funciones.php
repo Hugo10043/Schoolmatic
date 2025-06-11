@@ -10,7 +10,7 @@ function generarJWT($datosUsuario)
         'usuario' => $datosUsuario['usuario'],
         'rol' => $datosUsuario['rol'],
         'iat' => time(),
-        'exp' => time() + (60 * 60) // Expira en 1 hora
+        'exp' => time() + (60 * 60) // Termina en 1 hora
     ]));
     $firma = hash_hmac('sha256', "$header.$payload", CLAVE_SECRETA, true);
     $firmaCodificada = base64_encode($firma);
@@ -107,7 +107,6 @@ function configurarCORS()
     }
 }
 
-// Llamar esta función al inicio de cada endpoint
 configurarCORS();
 
 
@@ -237,7 +236,6 @@ function obtenerAlumnosFiltrados($conexionBD, $filtros, $pagina, $limite)
             $datos[] = $fila;
         }
 
-        // Obtener total para paginación
         $sqlTotal = "SELECT COUNT(*) as total FROM alumnos $whereClause";
         $stmtTotal = $conexionBD->prepare($sqlTotal);
 
@@ -274,7 +272,6 @@ function obtenerAlumnosFiltrados($conexionBD, $filtros, $pagina, $limite)
 
 function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto, $usuario, $password)
 {
-    // Validar campos obligatorios
     if (
         empty(trim($nombre)) ||
         empty(trim($apellidos)) ||
@@ -293,10 +290,9 @@ function crearAlumno($conexionBD, $nombre, $apellidos, $telefono, $dni, $curso, 
     }
 
     try {
-        // Crear usuario
+
         $usuario_id = crearUsuario($conexionBD, $usuario, $password, 'alumno');
 
-        // Insertar alumno
         $consulta = "INSERT INTO alumnos (nombre, apellidos, telefono, dni, curso, tipo, clase, foto, usuario_id) 
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $sentencia = $conexionBD->prepare($consulta);
@@ -330,7 +326,7 @@ function obtenerFotoActualAlumno($conexion, $id)
 
 function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni, $curso, $tipo, $clase, $foto)
 {
-    // Validar campos básicos
+
     if (empty(trim($nombre)) || empty(trim($apellidos))) {
         return [
             "http" => 400,
@@ -366,7 +362,6 @@ function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni,
 
         $sentencia->execute();
 
-        // Obtener datos actualizados
         $alumnoActualizado = obtenerAlumnoPorId($conexionBD, $id)["respuesta"]["datos"];
 
         return [
@@ -388,7 +383,7 @@ function modificarAlumno($conexionBD, $id, $nombre, $apellidos, $telefono, $dni,
 function borrarAlumno($conexionBD, $id)
 {
     if (is_numeric($id)) {
-        // Obtener usuario_id primero
+
         $consultaUsuario = "SELECT usuario_id FROM alumnos WHERE id = ?";
         $stmtUsuario = $conexionBD->prepare($consultaUsuario);
         $stmtUsuario->bind_param("i", $id);
@@ -399,20 +394,17 @@ function borrarAlumno($conexionBD, $id)
             $fila = $resultadoUsuario->fetch_assoc();
             $usuario_id = $fila['usuario_id'];
 
-            // Borrar alumno
             $consultaAlumno = "DELETE FROM alumnos WHERE id=?";
             $stmtAlumno = $conexionBD->prepare($consultaAlumno);
             $stmtAlumno->bind_param("i", $id);
             $stmtAlumno->execute();
 
-            // Borrar usuario
             $consultaUsuarioDelete = "DELETE FROM usuarios WHERE id=?";
             $stmtUsuarioDelete = $conexionBD->prepare($consultaUsuarioDelete);
             $stmtUsuarioDelete->bind_param("i", $usuario_id);
             $stmtUsuarioDelete->execute();
         }
 
-        // Manejar respuesta
         if ($stmtAlumno->affected_rows === 0) {
             $salida["http"] = 404;
             $salida["respuesta"] = ["error" => "Alumno no encontrado"];
@@ -492,7 +484,7 @@ function procesarImagenAlumno($archivo)
 
 function actualizarAlumnoAdmin($conexion, $id, $datos, $archivo)
 {
-    // Procesar imagen
+
     $nombreArchivo = obtenerFotoActualAlumno($conexion, $id);
     if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
         $extension = pathinfo($archivo['name'], PATHINFO_EXTENSION);
@@ -514,7 +506,6 @@ function actualizarAlumnoAdmin($conexion, $id, $datos, $archivo)
         }
     }
 
-    // Actualizar datos del alumno
     $resultado = modificarAlumno(
         $conexion,
         $id,
@@ -528,7 +519,6 @@ function actualizarAlumnoAdmin($conexion, $id, $datos, $archivo)
         $nombreArchivo
     );
 
-    // Actualizar contraseña si se proporciona
     if (isset($datos["password"]) && !empty(trim($datos["password"]))) {
         $usuario_id = obtenerUsuarioIdDeAlumno($conexion, $id);
         if ($usuario_id) {
@@ -750,7 +740,6 @@ function obtenerProfesoresFiltrados($conexionBD, $filtros, $pagina, $limite)
             $datos[] = $fila;
         }
 
-        // Total
         $sqlTotal = "SELECT COUNT(*) as total FROM profesores $whereClause";
         $stmtTotal = $conexionBD->prepare($sqlTotal);
 
@@ -787,7 +776,6 @@ function obtenerProfesoresFiltrados($conexionBD, $filtros, $pagina, $limite)
 
 function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto, $usuario, $password)
 {
-    // Validar campos obligatorios
     if (
         empty(trim($nombre)) ||
         empty(trim($apellidos)) ||
@@ -803,10 +791,9 @@ function crearProfesor($conexionBD, $nombre, $apellidos, $dni, $materia, $foto, 
     }
 
     try {
-        // Crear usuario
+
         $usuario_id = crearUsuario($conexionBD, $usuario, $password, 'profesor');
 
-        // Insertar alumno
         $consulta = "INSERT INTO profesores (nombre, apellidos, dni, materia, foto, usuario_id) 
                     VALUES (?, ?, ?, ?, ?, ?)";
         $sentencia = $conexionBD->prepare($consulta);
@@ -855,7 +842,7 @@ function modificarProfesor($conexionBD, $id, $nombre, $apellidos, $dni, $materia
 function borrarProfesor($conexionBD, $id)
 {
     if (is_numeric($id)) {
-        // Obtener usuario_id primero
+
         $consultaUsuario = "SELECT usuario_id FROM profesores WHERE id = ?";
         $stmtUsuario = $conexionBD->prepare($consultaUsuario);
         $stmtUsuario->bind_param("i", $id);
@@ -866,20 +853,17 @@ function borrarProfesor($conexionBD, $id)
             $fila = $resultadoUsuario->fetch_assoc();
             $usuario_id = $fila['usuario_id'];
 
-            // Borrar profesor
             $consultaProfesor = "DELETE FROM profesores WHERE id=?";
             $stmtProfesor = $conexionBD->prepare($consultaProfesor);
             $stmtProfesor->bind_param("i", $id);
             $stmtProfesor->execute();
 
-            // Borrar usuario
             $consultaUsuarioDelete = "DELETE FROM usuarios WHERE id=?";
             $stmtUsuarioDelete = $conexionBD->prepare($consultaUsuarioDelete);
             $stmtUsuarioDelete->bind_param("i", $usuario_id);
             $stmtUsuarioDelete->execute();
         }
 
-        // Manejar respuesta
         if ($stmtProfesor->affected_rows === 0) {
             $salida["http"] = 404;
             $salida["respuesta"] = ["error" => "Profesor no encontrado"];
@@ -1132,7 +1116,7 @@ function obtenerAsistenciasDeAlumno($conexion, $usuario_id)
 
 function guardarAsistencia($conexion, $alumno_id, $fecha, $estado, $id_profesor)
 {
-    // Verificar si ya existe
+
     $stmtCheck = $conexion->prepare("SELECT id FROM asistencias WHERE id_alumno = ? AND fecha = ?");
     $stmtCheck->bind_param("is", $alumno_id, $fecha);
     $stmtCheck->execute();
@@ -1254,7 +1238,6 @@ function obtenerResumenMedias($conexion, $trimestre = null)
     $stmt->execute();
     $medias = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
-    // Agrupar resultados
     $resumen = [];
     foreach ($medias as $media) {
         $clave = $media['tipo'] . '_' . $media['curso'] . '_' . $media['clase'];

@@ -1,6 +1,5 @@
 <?php
 
-// Configuración
 require_once "../config/config.php";
 require_once "../config/conectar.php";
 require_once "funciones.php";
@@ -31,7 +30,6 @@ try {
     die();
 }
 
-// Determinar el método HTTP
 $metodo = $_SERVER['REQUEST_METHOD'];
 
 if ($metodo == "POST" || $metodo == "PUT") {
@@ -42,7 +40,6 @@ switch ($metodo) {
     case 'GET':
 
         if (isset($_GET['id'])) {
-            // Obtener un alumno por ID
             $resultado = obtenerAlumnoPorId($conexion, $_GET["id"]);
             http_response_code($resultado["http"]);
             echo json_encode($resultado["respuesta"]);
@@ -54,7 +51,6 @@ switch ($metodo) {
             if ($rol === 'alumno') {
                 $resultado = obtenerAlumnoPorUsuarioId($conexion, $usuario_id);
             } else {
-                // Filtrar y paginar alumnos
                 $filtros = [];
                 if (isset($_GET['nombre']))
                     $filtros['nombre'] = $_GET['nombre'];
@@ -128,5 +124,4 @@ switch ($metodo) {
         echo json_encode(["error" => "Método no permitido"]);
 }
 
-// Cerrar la conexión
 $conexion->close();

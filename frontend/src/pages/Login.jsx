@@ -39,13 +39,12 @@ const Login = ({ onLogin }) => {
 
             const data = await res.json();
 
-            // Guardar token y datos en localStorage
             localStorage.setItem("token", data.token);
             localStorage.setItem("usuario", data.usuario);
             localStorage.setItem("rol", data.rol);
 
-            onLogin();  // Actualizar estado de autenticación
-            navigate("/inicio", { replace: true });  // Forzar redirección
+            onLogin();
+            navigate("/inicio", { replace: true });
 
         } catch (err) {
             setErrores({ general: err.message });
@@ -56,7 +55,7 @@ const Login = ({ onLogin }) => {
         <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 to-purple-50">
             <div className="w-full max-w-md">
                 <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-                    {/* Encabezado con gradiente */}
+                    {/* Encabezado*/}
                     <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-8 text-center">
                         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white bg-opacity-20 mb-4">
                             <FaSchool className="text-white text-2xl" />
@@ -70,7 +69,6 @@ const Login = ({ onLogin }) => {
                             Inicia sesión
                         </h2>
 
-                        {/* Mensaje de error general */}
                         {errores.general && (
                             <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-center">
                                 {errores.general}
@@ -98,7 +96,7 @@ const Login = ({ onLogin }) => {
                                         placeholder="Tu nombre de usuario"
                                     />
                                 </div>
-                                {/* Mensaje de error con altura fija */}
+
                                 <div className="h-6 mt-1">
                                     {errores.usuario && (
                                         <p className="text-sm text-red-600">{errores.usuario}</p>
@@ -138,7 +136,7 @@ const Login = ({ onLogin }) => {
                                         {showPassword ? <FaEyeSlash /> : <FaEye />}
                                     </button>
                                 </div>
-                                {/* Mensaje de error con altura fija */}
+
                                 <div className="h-6 mt-1">
                                     {errores.password && (
                                         <p className="text-sm text-red-600">{errores.password}</p>
@@ -146,7 +144,7 @@ const Login = ({ onLogin }) => {
                                 </div>
                             </div>
 
-                            {/* Botón de inicio de sesión */}
+                            {/* Boton */}
                             <button
                                 type="submit"
                                 className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold py-3 rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"

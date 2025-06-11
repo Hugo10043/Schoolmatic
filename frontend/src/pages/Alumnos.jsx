@@ -21,6 +21,7 @@ function Alumnos() {
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
 
     const [errores, setErrores] = useState({});
+    const [erroresEdicion, setErroresEdicion] = useState({});
     const [previewURL, setPreviewURL] = useState(null);
     const [originalData, setOriginalData] = useState({});
 
@@ -128,7 +129,7 @@ function Alumnos() {
                     clase: alumno.clase,
                     foto: alumno.foto
                 });
-                setOriginalData({ // Guardar datos originales
+                setOriginalData({
                     id: alumno.id,
                     nombre: alumno.nombre,
                     apellidos: alumno.apellidos,
@@ -196,7 +197,6 @@ function Alumnos() {
         setFormularioEdicion(prev => ({ ...prev, [name]: value }));
     };
 
-    // Función para manejar imagen en edición
     const handleImagenEdicion = (e) => {
         const file = e.target.files[0];
         if (file) {
@@ -206,14 +206,30 @@ function Alumnos() {
     };
 
     const guardarEdicion = async () => {
+        const inputFile = document.getElementById('fotoEdicion');
+        const fotoFile = inputFile.files[0];
+
+        const datosAValidar = {
+            ...formularioEdicion,
+            foto: fotoFile
+        };
+
+        const nuevosErrores = validarAlumno(datosAValidar, true);
+        setErroresEdicion(nuevosErrores);
+
+        if (Object.keys(nuevosErrores).length > 0) {
+            toast.error("Por favor, corrija los errores del formulario.");
+            return;
+        }
+
         try {
             const token = localStorage.getItem("token");
             const formData = new FormData();
 
             formData.append('id', formularioEdicion.id);
             formData.append('nombre', formularioEdicion.nombre);
-            formData.append('apellidos', formularioEdicion.apellidos);
             formData.append('telefono', formularioEdicion.telefono);
+            formData.append('apellidos', formularioEdicion.apellidos);
             formData.append('dni', formularioEdicion.dni);
             formData.append('curso', formularioEdicion.curso);
             formData.append('tipo', formularioEdicion.tipo);
@@ -223,21 +239,16 @@ function Alumnos() {
                 formData.append('password', formularioEdicion.password);
             }
 
-            // Agregar nueva imagen si se seleccionó
-            const inputFile = document.getElementById('fotoEdicion');
-            if (inputFile.files[0]) {
-                formData.append('foto', inputFile.files[0]);
+            if (fotoFile) {
+                formData.append('foto', fotoFile);
             }
 
             const res = await fetch(
-                `http://localhost/Schoolmatic/backend/api/apiAlumno.php`, // URL simplificada
+                `http://localhost/Schoolmatic/backend/api/apiAlumno.php`,
                 {
-                    method: "POST", // <-- CAMBIO CLAVE: Usa POST en lugar de PUT
-                    headers: {
-                        "Authorization": `Bearer ${token}`
-                        // No agregues 'Content-Type', el navegador lo hará automáticamente
-                    },
-                    body: formData // formData ya contiene el 'id' del alumno a editar
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${token}` },
+                    body: formData
                 }
             );
 
@@ -246,7 +257,7 @@ function Alumnos() {
 
             toast.success("Alumno actualizado correctamente");
             setAlumnoEditando(null);
-            // Actualizar lista
+            setErroresEdicion({});
             await fetchAlumnos(new AbortController());
 
         } catch (err) {
@@ -259,7 +270,6 @@ function Alumnos() {
         if (file) {
             setImagenSeleccionada(file);
 
-            // Crear URL para previsualización
             const objectUrl = URL.createObjectURL(file);
             setPreviewURL(objectUrl);
         } else {
@@ -271,9 +281,24 @@ function Alumnos() {
     const handleUpdate = async (e) => {
         e.preventDefault();
 
+        const telefonoLimpio = formData.telefono.replace(/\D/g, '');
+
+        const datosAValidar = {
+            ...formData,
+            telefono: telefonoLimpio,
+            foto: imagenSeleccionada
+        };
+
+        const nuevosErrores = validarAlumno(datosAValidar, true);
+        setErrores(nuevosErrores);
+
+        if (Object.keys(nuevosErrores).length > 0) {
+            toast.error("Por favor, corrija los errores en sus datos.");
+            return;
+        }
+
         try {
             const token = localStorage.getItem("token");
-
             if (!formData.id) throw new Error("ID de alumno no encontrado");
 
             const form = new FormData();
@@ -281,7 +306,10 @@ function Alumnos() {
             form.append("nombre", formData.nombre);
             form.append("apellidos", formData.apellidos);
             form.append("telefono", formData.telefono);
-            form.append("foto", imagenSeleccionada || formData.foto);
+
+            if (imagenSeleccionada) {
+                form.append("foto", imagenSeleccionada);
+            }
 
             if (formData.password) {
                 form.append("password", formData.password);
@@ -289,9 +317,7 @@ function Alumnos() {
 
             const res = await fetch(`http://localhost/Schoolmatic/backend/api/apiAlumno.php`, {
                 method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                },
+                headers: { "Authorization": `Bearer ${token}` },
                 body: form
             });
 
@@ -300,15 +326,9 @@ function Alumnos() {
 
             toast.success("¡Datos actualizados correctamente!");
             setEdicion(false);
+            setErrores({});
 
-            // Actualizar datos
-            const refreshRes = await fetch(`http://localhost/Schoolmatic/backend/api/apiAlumno.php?usuario_id=${formData.id}`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
-            });
-            const refreshedData = await refreshRes.json();
-            setFormData(refreshedData.datos[0]);
+            await fetchAlumnos(new AbortController());
 
         } catch (err) {
             toast.error(err.message || "Error al actualizar datos");
@@ -361,7 +381,6 @@ function Alumnos() {
 
             toast.success("Alumno agregado correctamente");
 
-            // Actualizar lista
             setFiltros({
                 nombre: "",
                 apellidos: "",
@@ -372,7 +391,6 @@ function Alumnos() {
             setPaginaActual(1);
             await fetchAlumnos(new AbortController());
 
-            // Resetear formulario
             setNuevoAlumno({
                 nombre: "",
                 apellidos: "",
@@ -941,7 +959,10 @@ function Alumnos() {
                                     <div className="flex justify-between items-center mb-4">
                                         <h3 className="text-xl font-semibold text-gray-800">Editar Alumno</h3>
                                         <button
-                                            onClick={() => setAlumnoEditando(null)}
+                                            onClick={() => {
+                                                setAlumnoEditando(null);
+                                                setErroresEdicion({});
+                                            }}
                                             className="text-gray-500 hover:text-gray-700 text-xl"
                                         >
                                             <FaTimes />
@@ -958,8 +979,9 @@ function Alumnos() {
                                                 type="text"
                                                 value={formularioEdicion.nombre}
                                                 onChange={handleChangeEdicion}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.nombre ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.nombre && <p className="mt-1 text-sm text-red-600">{erroresEdicion.nombre}</p>}
                                         </div>
 
                                         <div>
@@ -971,8 +993,9 @@ function Alumnos() {
                                                 type="text"
                                                 value={formularioEdicion.apellidos}
                                                 onChange={handleChangeEdicion}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.apellidos ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.apellidos && <p className="mt-1 text-sm text-red-600">{erroresEdicion.apellidos}</p>}
                                         </div>
 
                                         <div>
@@ -984,8 +1007,9 @@ function Alumnos() {
                                                 type="tel"
                                                 value={formularioEdicion.telefono}
                                                 onChange={handleChangeEdicion}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.telefono ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.telefono && <p className="mt-1 text-sm text-red-600">{erroresEdicion.telefono}</p>}
                                         </div>
 
                                         <div>
@@ -997,8 +1021,9 @@ function Alumnos() {
                                                 type="text"
                                                 value={formularioEdicion.dni}
                                                 onChange={handleChangeEdicion}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.dni ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.dni && <p className="mt-1 text-sm text-red-600">{erroresEdicion.dni}</p>}
                                         </div>
 
                                         <div>
@@ -1018,13 +1043,14 @@ function Alumnos() {
                                                     };
                                                     setCursosDisponibles(cursosPorTipo[tipo] || []);
                                                 }}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.tipo ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             >
                                                 <option value="">Selecciona tipo</option>
                                                 <option value="Primaria">Primaria</option>
                                                 <option value="ESO">ESO</option>
                                                 <option value="Bachillerato">Bachillerato</option>
                                             </select>
+                                            {erroresEdicion.tipo && <p className="mt-1 text-sm text-red-600">{erroresEdicion.tipo}</p>}
                                         </div>
 
                                         <div>
@@ -1036,7 +1062,7 @@ function Alumnos() {
                                                 value={formularioEdicion.curso}
                                                 onChange={handleChangeEdicion}
                                                 disabled={!formularioEdicion.tipo}
-                                                className={`w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!formularioEdicion.tipo ? 'bg-gray-100' : ''}`}
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.curso ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!formularioEdicion.tipo ? 'bg-gray-100' : ''}`}
                                             >
                                                 <option value="">Selecciona curso</option>
                                                 {cursosDisponibles.map((curso) => (
@@ -1045,6 +1071,7 @@ function Alumnos() {
                                                     </option>
                                                 ))}
                                             </select>
+                                            {erroresEdicion.curso && <p className="mt-1 text-sm text-red-600">{erroresEdicion.curso}</p>}
                                         </div>
 
                                         <div>
@@ -1055,7 +1082,7 @@ function Alumnos() {
                                                 name="clase"
                                                 value={formularioEdicion.clase}
                                                 onChange={handleChangeEdicion}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.clase ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             >
                                                 <option value="">Selecciona clase</option>
                                                 {["A", "B", "C", "D"].map((clase) => (
@@ -1064,6 +1091,7 @@ function Alumnos() {
                                                     </option>
                                                 ))}
                                             </select>
+                                            {erroresEdicion.clase && <p className="mt-1 text-sm text-red-600">{erroresEdicion.clase}</p>}
                                         </div>
 
                                         <div>
@@ -1076,16 +1104,17 @@ function Alumnos() {
                                                 value={formularioEdicion.password || ""}
                                                 onChange={handleChangeEdicion}
                                                 placeholder="Nueva contraseña"
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.password ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.password && <p className="mt-1 text-sm text-red-600">{erroresEdicion.password}</p>}
                                         </div>
 
                                         <div className="md:col-span-2">
                                             <label className="block text-sm font-medium text-gray-700 mb-3">
                                                 Foto del Alumno
                                             </label>
-                                            <div className="flex justify-center">
-                                                <label className="relative w-40 h-40 rounded-full border-2 border-dashed cursor-pointer overflow-hidden">
+                                            <div className="flex justify-center flex-col items-center">
+                                                <label className={`relative w-40 h-40 rounded-full border-2 border-dashed cursor-pointer overflow-hidden ${erroresEdicion.foto ? 'border-red-500' : 'border-gray-300'}`}>
                                                     {previewEdicion ? (
                                                         <img
                                                             src={previewEdicion}
@@ -1109,13 +1138,17 @@ function Alumnos() {
                                                         <FaEdit className="text-white text-xl" />
                                                     </div>
                                                 </label>
+                                                {erroresEdicion.foto && <p className="mt-2 text-sm text-red-600">{erroresEdicion.foto}</p>}
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="flex justify-end space-x-3 mt-6">
                                         <button
-                                            onClick={() => setAlumnoEditando(null)}
+                                            onClick={() => {
+                                                setAlumnoEditando(null);
+                                                setErroresEdicion({});
+                                            }}
                                             className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
                                         >
                                             Cancelar
@@ -1178,11 +1211,12 @@ function Alumnos() {
                                                 type="text"
                                                 value={formData.nombre || ""}
                                                 onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full pl-10 pr-4 py-2 rounded-lg border ${errores.nombre ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                                 disabled={!edicion}
                                             />
                                             <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                                         </div>
+                                        {errores.nombre && <p className="mt-1 text-sm text-red-600">{errores.nombre}</p>}
                                     </div>
 
                                     <div>
@@ -1194,11 +1228,12 @@ function Alumnos() {
                                                 type="text"
                                                 value={formData.apellidos || ""}
                                                 onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
-                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full pl-10 pr-4 py-2 rounded-lg border ${errores.apellidos ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                                 disabled={!edicion}
                                             />
                                             <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                                         </div>
+                                        {errores.apellidos && <p className="mt-1 text-sm text-red-600">{errores.apellidos}</p>}
                                     </div>
 
                                     <div>
@@ -1210,11 +1245,12 @@ function Alumnos() {
                                                 type="tel"
                                                 value={formData.telefono || ""}
                                                 onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full pl-10 pr-4 py-2 rounded-lg border ${errores.telefono ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                                 disabled={!edicion}
                                             />
                                             <FaPhone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                                         </div>
+                                        {errores.telefono && <p className="mt-1 text-sm text-red-600">{errores.telefono}</p>}
                                     </div>
 
                                     <div>
@@ -1286,11 +1322,13 @@ function Alumnos() {
                                                 type="password"
                                                 value={formData.password || ""}
                                                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full pl-10 pr-4 py-2 rounded-lg border ${errores.password ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                                 disabled={!edicion}
+                                                placeholder="••••••••"
                                             />
                                             <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                                         </div>
+                                        {errores.password && <p className="mt-1 text-sm text-red-600">{errores.password}</p>}
                                     </div>
 
                                     <div className="md:col-span-2">
@@ -1299,10 +1337,9 @@ function Alumnos() {
                                         </label>
                                         <div className="flex flex-col items-center">
                                             <label
-                                                className={`relative flex items-center justify-center w-40 h-40 rounded-full border-2 border-dashed cursor-pointer ${!edicion ? 'opacity-50 cursor-not-allowed' : 'hover:border-indigo-600'} ${errores.foto ? 'border-red-500' : 'border-gray-300'}`}
+                                                className={`relative flex items-center justify-center w-40 h-40 rounded-full border-2 border-dashed ${!edicion ? 'cursor-not-allowed' : 'cursor-pointer hover:border-indigo-600'} ${errores.foto ? 'border-red-500' : 'border-gray-300'}`}
                                                 style={{ overflow: 'hidden' }}
                                             >
-                                                {/* Preview de la imagen (actual o nueva) */}
                                                 {previewURL ? (
                                                     <img
                                                         src={previewURL}
@@ -1321,8 +1358,6 @@ function Alumnos() {
                                                         <span className="text-xs text-gray-500 mt-2">Haz clic para subir</span>
                                                     </div>
                                                 )}
-
-                                                {/* Input de archivo oculto */}
                                                 <input
                                                     type="file"
                                                     accept="image/*"
@@ -1330,15 +1365,13 @@ function Alumnos() {
                                                     className="hidden"
                                                     disabled={!edicion}
                                                 />
-
-                                                {/* Indicador de edición */}
                                                 {edicion && (
                                                     <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                                                         <FaEdit className="text-white text-xl" />
                                                     </div>
                                                 )}
                                             </label>
-
+                                            {errores.foto && <p className="mt-2 text-sm text-red-600">{errores.foto}</p>}
                                             {edicion && (
                                                 <p className="mt-3 text-sm text-gray-500 text-center">
                                                     Haz clic en la imagen para cambiar tu foto de perfil
@@ -1370,7 +1403,8 @@ function Alumnos() {
                                             type="button"
                                             onClick={() => {
                                                 setEdicion(true);
-                                                setOriginalData(formData); // Guardar datos actuales como originales
+                                                setOriginalData(formData);
+                                                setErrores({});
                                             }}
                                             className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
                                         >

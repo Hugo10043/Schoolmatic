@@ -1,4 +1,3 @@
-// src/components/BoletinNotas.jsx
 import { useEffect, useState } from "react";
 import { Bar } from "react-chartjs-2";
 import {
@@ -11,7 +10,7 @@ import {
     Legend
 } from "chart.js";
 
-// Registrar componentes de Chart.js
+// Registrar componentes
 ChartJS.register(
     CategoryScale,
     LinearScale,
@@ -43,7 +42,6 @@ const BoletinNotas = () => {
                 const data = await res.json();
                 setDatos(data);
 
-                // Transformar los datos a la estructura necesaria
                 const materias = {};
 
                 data.notas.forEach(nota => {
@@ -57,7 +55,6 @@ const BoletinNotas = () => {
                         };
                     }
 
-                    // Agregar nota al trimestre correspondiente
                     if (nota.trimestre === '1') {
                         materias[nota.materia].q1 = parseFloat(nota.nota);
                     } else if (nota.trimestre === '2') {
@@ -66,7 +63,6 @@ const BoletinNotas = () => {
                         materias[nota.materia].q3 = parseFloat(nota.nota);
                     }
 
-                    // Agregar profesor si no existe
                     const profesor = `${nota.profesor_nombre} ${nota.profesor_apellidos}`;
                     if (!materias[nota.materia].profesores.includes(profesor)) {
                         materias[nota.materia].profesores.push(profesor);
@@ -76,7 +72,6 @@ const BoletinNotas = () => {
                 const notasTransformadas = Object.values(materias);
                 setNotas(notasTransformadas);
 
-                // Calcular promedios
                 const promediosCalculados = { q1: 0, q2: 0, q3: 0 };
                 let countQ1 = 0, countQ2 = 0, countQ3 = 0;
 
@@ -111,7 +106,6 @@ const BoletinNotas = () => {
         cargarDatos();
     }, []);
 
-    // Datos para el gráfico de barras
     const chartData = {
         labels: notas.map(item => item.materia),
         datasets: [
@@ -159,7 +153,6 @@ const BoletinNotas = () => {
         }
     };
 
-    // Función para determinar el color según la nota
     const getNotaColor = (nota) => {
         if (nota === null) return "bg-gray-100 text-gray-800";
         if (nota >= 9) return "bg-emerald-100 text-emerald-800";
@@ -168,7 +161,6 @@ const BoletinNotas = () => {
         return "bg-red-100 text-red-800";
     };
 
-    // Función para determinar el estado del rendimiento
     const getRendimiento = () => {
         const trimestresConNotas = [promedios.q1, promedios.q2, promedios.q3].filter(p => p > 0);
         const promedioFinal = trimestresConNotas.length > 0 ?

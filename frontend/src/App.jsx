@@ -1,4 +1,3 @@
-// App.jsx
 import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import './App.css';
@@ -14,7 +13,6 @@ import Notas from './pages/Notas';
 import BoletinNotas from './pages/BoletinNotas';
 import Resumen from './pages/ResumenNotas';
 
-// Importamos los iconos necesarios
 import {
   FaHome,
   FaUserGraduate,

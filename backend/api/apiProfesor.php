@@ -1,6 +1,5 @@
 <?php
 
-// Configuración
 require_once "../config/config.php";
 require_once "../config/conectar.php";
 require_once "funciones.php";
@@ -31,7 +30,6 @@ try {
     die();
 }
 
-// Determinar el método HTTP
 $metodo = $_SERVER['REQUEST_METHOD'];
 
 switch ($metodo) {
@@ -145,5 +143,4 @@ switch ($metodo) {
         echo json_encode(["error" => "Método no permitido"]);
 }
 
-// Cerrar la conexión
 $conexion->close();

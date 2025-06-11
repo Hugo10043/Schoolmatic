@@ -1,4 +1,3 @@
-// Calendario.jsx
 import { useState, useEffect } from 'react';
 import Modal from 'react-modal';
 import { FaChevronLeft, FaChevronRight, FaCalendarAlt, FaInfoCircle, FaTimes } from 'react-icons/fa';
@@ -103,7 +102,6 @@ const Calendario = () => {
             });
         }
 
-        // Rellenar días vacíos al inicio
         for (let i = 0; i < primerDia.getDay(); i++) {
             dias.unshift({ vacio: true });
         }
@@ -198,7 +196,7 @@ const Calendario = () => {
                         </div>
                     </div>
 
-                    {/* Grid de días */}
+                    {/* Dias */}
                     <div className="p-6">
                         <div className="grid grid-cols-7 gap-2 mb-4">
                             {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(dia => (

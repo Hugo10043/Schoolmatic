@@ -18,14 +18,12 @@ const Notas = () => {
     const [successMessage, setSuccessMessage] = useState("");
 
     useEffect(() => {
-        // Cargar materia del profesor
         fetch('http://localhost/Schoolmatic/backend/api/apiNotas.php?materia', {
             headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
         })
             .then(res => res.json())
             .then(data => setMateriaProfesor(data.materia || ""));
 
-        // Cargar clases asignadas
         fetch('http://localhost/Schoolmatic/backend/api/apiNotas.php?clases', {
             headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
         })
@@ -102,7 +100,6 @@ const Notas = () => {
 
             toast.success(data.mensaje || "Notas guardadas correctamente");
 
-            // Recargar datos actualizados
             const params = new URLSearchParams(filtros);
             const refreshRes = await fetch(
                 `http://localhost/Schoolmatic/backend/api/apiNotas.php?${params}`,
@@ -182,7 +179,7 @@ const Notas = () => {
                 {/* Filtros */}
                 <div className="bg-white rounded-xl shadow-md p-6 mb-8">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        {/* Tipo */}
+                        {/* Nivel educativo */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">
                                 Nivel educativo
@@ -216,22 +213,20 @@ const Notas = () => {
                             </label>
                             <div className="relative">
                                 <select
-                                    value={filtros.curso}
-                                    onChange={e => setFiltros(prev => ({
-                                        ...prev,
-                                        curso: e.target.value,
-                                        clase: ""
-                                    }))}
+                                    onChange={e => setFiltros({ ...filtros, curso: e.target.value, clase: "" })}
                                     className="w-full p-3 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none disabled:opacity-50"
                                     disabled={!filtros.tipo}
                                 >
                                     <option value="">Seleccione curso</option>
-                                    {clases
-                                        .filter(c => c.tipo_curso === filtros.tipo)
-                                        .map(c => (
-                                            <option key={c.curso} value={c.curso}>{c.curso}</option>
-                                        ))}
+                                    {[...new Set(
+                                        clases
+                                            .filter(c => c.tipo_curso === filtros.tipo)
+                                            .map(c => c.curso)
+                                    )].map(curso => (
+                                        <option key={curso} value={curso}>{curso}</option>
+                                    ))}
                                 </select>
+                                
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <FaGraduationCap className=" text-gray-400" />
                                 </div>
@@ -365,7 +360,7 @@ const Notas = () => {
                             ))}
                         </div>
 
-                        {/* Botón de guardar con estado */}
+                        {/* Boton de guardar */}
                         <div className="mt-8 flex justify-end">
                             <button
                                 onClick={guardarNotas}
@@ -383,7 +378,6 @@ const Notas = () => {
                             </button>
                         </div>
 
-                        {/* Mensaje de éxito */}
                         {successMessage && (
                             <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg flex items-center">
                                 <FaCheck className="text-green-500 mr-2" />

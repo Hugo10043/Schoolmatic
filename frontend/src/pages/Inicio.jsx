@@ -8,7 +8,6 @@ import anaImg from '../assets/testimonios/ana.jpg';
 const Inicio = () => {
     return (
         <div className="min-h-screen bg-gradient-to-b from-blue-50 to-indigo-50">
-            {/* Hero Section */}
             <section className="relative bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-20 px-4">
                 <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center md:gap-x-12">
                     <div className="md:w-1/2 mb-10 md:mb-0">
@@ -39,7 +38,6 @@ const Inicio = () => {
                 </div>
             </section>
 
-            {/* Features Section */}
             <section className="py-16 px-4 bg-white">
                 <div className="max-w-7xl mx-auto">
                     <div className="text-center mb-16">
@@ -85,7 +83,6 @@ const Inicio = () => {
                 </div>
             </section>
 
-            {/* How It Works */}
             <section className="py-16 bg-gray-50">
                 <div className="max-w-7xl mx-auto px-4">
                     <div className="text-center mb-16">
@@ -131,7 +128,6 @@ const Inicio = () => {
                 </div>
             </section>
 
-            {/* Stats Section */}
             <section className="py-16 bg-gradient-to-br from-indigo-600 to-purple-700 text-white">
                 <div className="max-w-7xl mx-auto px-4">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
@@ -155,7 +151,6 @@ const Inicio = () => {
                 </div>
             </section>
 
-            {/* Testimonials */}
             <section className="py-16 px-4 bg-white">
                 <div className="max-w-7xl mx-auto">
                     <div className="text-center mb-16">
@@ -228,7 +223,6 @@ const Inicio = () => {
                 </div>
             </section>
 
-            {/* CTA Section */}
             <section className="py-16 bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
                 <div className="max-w-7xl mx-auto px-4 text-center">
                     <h2 className="text-3xl md:text-4xl font-bold mb-6">

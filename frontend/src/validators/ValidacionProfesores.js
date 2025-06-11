@@ -1,47 +1,48 @@
 "use strict";
 
-export const validarProfesor = (profesor) => {
+export const validarProfesor = (profesor, isEditing = false) => {
     const errores = {};
 
     // Validación de nombre
-    if (!profesor.nombre.trim()) {
+    const nombreStr = String(profesor.nombre || '');
+    if (!nombreStr.trim()) {
         errores.nombre = "El nombre es obligatorio";
-    } else if (profesor.nombre.length < 2) {
-        errores.nombre = "El nombre debe tener al menos 2 caracteres";
-    } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(profesor.nombre)) {
-        errores.nombre = "El nombre solo puede contener letras y espacios";
+    } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(nombreStr)) {
+        errores.nombre = "Solo puede contener letras y espacios";
+    } else if (nombreStr.length < 2) {
+        errores.nombre = "Debe tener al menos 2 caracteres";
     }
 
     // Validación de apellidos
-    if (!profesor.apellidos.trim()) {
+    const apellidosStr = String(profesor.apellidos || '');
+    if (!apellidosStr.trim()) {
         errores.apellidos = "Los apellidos son obligatorios";
-    } else if (profesor.apellidos.length < 2) {
-        errores.apellidos = "Los apellidos deben tener al menos 2 caracteres";
-    } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(profesor.apellidos)) {
-        errores.apellidos = "Los apellidos solo pueden contener letras y espacios";
+    } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(apellidosStr)) {
+        errores.apellidos = "Solo puede contener letras y espacios";
+    } else if (apellidosStr.length < 2) {
+        errores.apellidos = "Debe tener al menos 2 caracteres";
     }
 
     // Validación de DNI
-    if (!profesor.dni.trim()) {
+    const dniStr = String(profesor.dni || '');
+    if (!dniStr.trim()) {
         errores.dni = "El DNI es obligatorio";
-    } else if (!validarFormatoDNI(profesor.dni)) {
-        errores.dni = "DNI inválido (formato: 8 números + letra)";
+    } else if (!validarFormatoDNI(dniStr)) {
+        errores.dni = "Formato DNI inválido (8 números + letra)";
     }
 
     // Validación de materia
-    if (!profesor.materia.trim()) {
+    const materiaStr = String(profesor.materia || '');
+    if (!materiaStr.trim()) {
         errores.materia = "La materia es obligatoria";
-    } else if (profesor.materia.length < 3) {
-        errores.materia = "La materia debe tener al menos 3 caracteres";
-    } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s0-9()-]+$/.test(profesor.materia)) {
-        errores.materia = "La materia contiene caracteres inválidos";
+    } else if (materiaStr.length < 3) {
+        errores.materia = "Debe tener al menos 3 caracteres";
     }
 
-    // Validación de foto (si se seleccionó)
-    if (profesor.foto) {
+    // Validación de foto
+    if (profesor.foto && profesor.foto.size > 0) {
         const tiposPermitidos = ["image/jpeg", "image/png"];
         const maxSize = 5 * 1024 * 1024; // 5MB
-
         if (!tiposPermitidos.includes(profesor.foto.type)) {
             errores.foto = "Formato no válido (solo JPG/PNG)";
         } else if (profesor.foto.size > maxSize) {
@@ -49,20 +50,29 @@ export const validarProfesor = (profesor) => {
         }
     }
 
-    // Validar Usuario
-    if (!profesor.usuario) {
-        errores.usuario = "El usuario es obligatorio";
-    } else if (profesor.usuario.length < 4) {
-        errores.usuario = "Mínimo 4 caracteres";
+    // Validar Usuario solo para nuevos profesores
+    if (!isEditing) {
+        const usuarioStr = String(profesor.usuario || '');
+        if (!usuarioStr) {
+            errores.usuario = "El usuario es obligatorio";
+        } else if (usuarioStr.length < 4) {
+            errores.usuario = "Mínimo 4 caracteres";
+        }
     }
 
     // Validar contraseña
-    if (!profesor.password) {
-        errores.password = "La contraseña es obligatoria";
-    } else if (profesor.password.length < 6) {
-        errores.password = "Mínimo 6 caracteres";
+    const passwordStr = String(profesor.password || '');
+    if (!isEditing) {
+        if (!passwordStr) {
+            errores.password = "La contraseña es obligatoria";
+        } else if (passwordStr.length < 6) {
+            errores.password = "Mínimo 6 caracteres";
+        }
+    } else if (passwordStr && passwordStr.length > 0) {
+        if (passwordStr.length < 6) {
+            errores.password = "Si cambias la contraseña, debe tener mínimo 6 caracteres";
+        }
     }
-    
 
     return errores;
 };
@@ -71,7 +81,7 @@ export const validarProfesor = (profesor) => {
 const validarFormatoDNI = (dni) => {
     const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
     const regex = /^(\d{8})([A-Z])$/i;
-    const match = dni.match(regex);
+    const match = String(dni || '').match(regex);
 
     if (!match) return false;
 

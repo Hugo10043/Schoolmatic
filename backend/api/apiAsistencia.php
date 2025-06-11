@@ -40,14 +40,12 @@ switch ($metodo) {
         }
 
         if ($datosToken['rol'] === 'profesor') {
-            // Obtener clases asignadas al profesor
             if (isset($_GET['clases'])) {
                 $clases = obtenerClasesDeProfesor($conexion, $datosToken['sub']);
                 echo json_encode(["clases" => $clases]);
                 exit;
             }
 
-            // Obtener alumnos por filtro
             if (isset($_GET['tipo'], $_GET['curso'], $_GET['clase'])) {
                 $fecha = isset($_GET['fecha']) ? $_GET['fecha'] : date('Y-m-d');
                 $alumnos = obtenerAlumnosPorClaseYFecha(
@@ -86,7 +84,7 @@ switch ($metodo) {
                 $input['alumno_id'],
                 $input['fecha'],
                 $input['estado'],
-                $profesor['id']
+                $profesor
             );
 
             if ($exito) {

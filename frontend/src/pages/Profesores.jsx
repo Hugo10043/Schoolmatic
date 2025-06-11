@@ -14,7 +14,10 @@ function Profesores() {
     const [edicion, setEdicion] = useState(false);
     const [formData, setFormData] = useState({});
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
+
     const [errores, setErrores] = useState({});
+    const [erroresEdicion, setErroresEdicion] = useState({});
+
     const [previewURL, setPreviewURL] = useState(null);
     const [originalData, setOriginalData] = useState({});
 
@@ -56,10 +59,8 @@ function Profesores() {
 
             let url;
             if (usuarioRol === 'profesor') {
-                // Obtener datos del profesor actual
                 url = `http://localhost/Schoolmatic/backend/api/apiProfesor.php`;
             } else {
-                // Admin: obtener todos con filtros
                 const params = new URLSearchParams({
                     page: paginaActual,
                     limit: profesoresPorPagina,
@@ -148,6 +149,23 @@ function Profesores() {
 
 
     const guardarEdicion = async () => {
+
+        const inputFile = document.getElementById('fotoEdicion');
+        const fotoFile = inputFile.files[0];
+
+        const datosAValidar = {
+            ...formularioEdicion,
+            foto: fotoFile
+        };
+
+        const nuevosErrores = validarProfesor(datosAValidar, true);
+        setErroresEdicion(nuevosErrores);
+
+        if (Object.keys(nuevosErrores).length > 0) {
+            toast.error("Por favor, corrija los errores del formulario.");
+            return;
+        }
+
         try {
             const token = localStorage.getItem("token");
             const formData = new FormData();
@@ -200,7 +218,6 @@ function Profesores() {
         if (file) {
             setImagenSeleccionada(file);
 
-            // Crear URL para previsualización
             const objectUrl = URL.createObjectURL(file);
             setPreviewURL(objectUrl);
         } else {
@@ -212,7 +229,30 @@ function Profesores() {
     const handleUpdate = async (e) => {
         e.preventDefault();
 
-        const loadingToast = toast.loading('Actualizando datos...'); // Notificación de carga
+        const datosAValidar = {
+            nombre: formData.nombre,
+            apellidos: formData.apellidos,
+            password: formData.password || "",
+            foto: imagenSeleccionada
+        };
+
+        const nuevosErrores = validarProfesor(datosAValidar, true);
+
+        const erroresFiltrados = Object.keys(nuevosErrores)
+            .filter(key => !['dni', 'materia'].includes(key))
+            .reduce((obj, key) => {
+                obj[key] = nuevosErrores[key];
+                return obj;
+            }, {});
+
+        setErrores(erroresFiltrados);
+
+        if (Object.keys(erroresFiltrados).length > 0) {
+            toast.error("Por favor, corrija los errores en sus datos.");
+            return;
+          }
+
+        const loadingToast = toast.loading('Actualizando datos...');
 
         try {
             const token = localStorage.getItem("token");
@@ -247,7 +287,6 @@ function Profesores() {
             });
             setEdicion(false);
 
-            // Actualizar datos
             const refreshRes = await fetch(`http://localhost/Schoolmatic/backend/api/apiProfesor.php?usuario_id=${formData.id}`, {
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -283,7 +322,7 @@ function Profesores() {
             return;
         }
 
-        const loadingToast = toast.loading('Agregando profesor...'); // Notificación de carga
+        const loadingToast = toast.loading('Agregando profesor...');
         const formData = new FormData();
 
         formData.append('nombre', nuevoProfesor.nombre);
@@ -314,12 +353,13 @@ function Profesores() {
             setFiltros({ nombre: "", apellidos: "", materia: "" });
             fetchProfesores(new AbortController());
 
-            // Resetear formulario
             setNuevoProfesor({
                 nombre: "",
                 apellidos: "",
                 dni: "",
                 materia: "",
+                usuario: "",
+                password: "",
                 foto: "default.png"
             });
             setImagenSeleccionada(null);
@@ -776,8 +816,9 @@ function Profesores() {
                                                 type="text"
                                                 value={formularioEdicion.nombre}
                                                 onChange={handleChangeEdicion}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.nombre ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.nombre && <p className="mt-1 text-sm text-red-600">{erroresEdicion.nombre}</p>}
                                         </div>
 
                                         <div>
@@ -789,8 +830,9 @@ function Profesores() {
                                                 type="text"
                                                 value={formularioEdicion.apellidos}
                                                 onChange={handleChangeEdicion}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.apellidos ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.apellidos && <p className="mt-1 text-sm text-red-600">{erroresEdicion.apellidos}</p>}
                                         </div>
 
                                         <div>
@@ -802,8 +844,9 @@ function Profesores() {
                                                 type="text"
                                                 value={formularioEdicion.dni}
                                                 onChange={handleChangeEdicion}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.dni ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.dni && <p className="mt-1 text-sm text-red-600">{erroresEdicion.dni}</p>}
                                         </div>
 
                                         <div>
@@ -815,8 +858,9 @@ function Profesores() {
                                                 type="text"
                                                 value={formularioEdicion.materia}
                                                 onChange={handleChangeEdicion}
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.materia ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.materia && <p className="mt-1 text-sm text-red-600">{erroresEdicion.materia}</p>}
                                         </div>
 
                                         <div>
@@ -829,8 +873,9 @@ function Profesores() {
                                                 value={formularioEdicion.password || ""}
                                                 onChange={handleChangeEdicion}
                                                 placeholder="Nueva contraseña"
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full px-4 py-2 rounded-lg border ${erroresEdicion.password ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                             />
+                                            {erroresEdicion.password && <p className="mt-1 text-sm text-red-600">{erroresEdicion.password}</p>}
                                         </div>
 
 
@@ -864,6 +909,7 @@ function Profesores() {
                                                     </div>
                                                 </label>
                                             </div>
+                                            {erroresEdicion.foto && <p className="mt-2 text-sm text-red-600 text-center">{erroresEdicion.foto}</p>}
                                         </div>
                                     </div>
 
@@ -926,11 +972,12 @@ function Profesores() {
                                                 type="text"
                                                 value={formData.nombre || ""}
                                                 onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full pl-10 pr-4 py-2 rounded-lg border ${errores.nombre ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                                 disabled={!edicion}
                                             />
                                             <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                                         </div>
+                                        {errores.nombre && <p className="mt-1 text-sm text-red-600">{errores.nombre}</p>}
                                     </div>
 
                                     <div>
@@ -942,11 +989,12 @@ function Profesores() {
                                                 type="text"
                                                 value={formData.apellidos || ""}
                                                 onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
-                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full pl-10 pr-4 py-2 rounded-lg border ${errores.apellidos ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                                 disabled={!edicion}
                                             />
                                             <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                                         </div>
+                                        {errores.apellidos && <p className="mt-1 text-sm text-red-600">{errores.apellidos}</p>}
                                     </div>
 
                                     <div>
@@ -974,7 +1022,7 @@ function Profesores() {
                                                 value={formData.materia || ""}
                                                 onChange={(e) => setFormData({ ...formData, materia: e.target.value })}
                                                 className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                disabled // Asumo que este campo también podría ser no editable como el DNI
+                                                disabled
                                             />
                                             <FaGraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                                         </div>
@@ -989,11 +1037,12 @@ function Profesores() {
                                                 type="password"
                                                 value={formData.password || ""}
                                                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                                className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                className={`w-full pl-10 pr-4 py-2 rounded-lg border ${errores.password ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500`}
                                                 disabled={!edicion}
                                             />
                                             <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                                         </div>
+                                        {errores.password && <p className="mt-1 text-sm text-red-600">{errores.password}</p>}
                                     </div>
 
                                     <div className="md:col-span-2">
@@ -1005,7 +1054,6 @@ function Profesores() {
                                                 className={`relative flex items-center justify-center w-40 h-40 rounded-full border-2 border-dashed cursor-pointer ${!edicion ? 'opacity-50 cursor-not-allowed' : 'hover:border-indigo-600'} ${errores.foto ? 'border-red-500' : 'border-gray-300'}`}
                                                 style={{ overflow: 'hidden' }}
                                             >
-                                                {/* Preview de la imagen (actual o nueva) */}
                                                 {previewURL ? (
                                                     <img
                                                         src={previewURL}
@@ -1025,7 +1073,6 @@ function Profesores() {
                                                     </div>
                                                 )}
 
-                                                {/* Input de archivo oculto */}
                                                 <input
                                                     type="file"
                                                     accept="image/*"
@@ -1034,7 +1081,6 @@ function Profesores() {
                                                     disabled={!edicion}
                                                 />
 
-                                                {/* Indicador de edición */}
                                                 {edicion && (
                                                     <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                                                         <FaEdit className="text-white text-xl" />
@@ -1055,7 +1101,7 @@ function Profesores() {
                                     <div className="flex justify-end space-x-3 pt-4">
                                         <button
                                             type="button"
-                                            onClick={handleCancelarEdicion} // Usar la nueva función
+                                            onClick={handleCancelarEdicion}
                                             className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
                                         >
                                             Cancelar
@@ -1073,7 +1119,6 @@ function Profesores() {
                                             type="button"
                                             onClick={() => {
                                                 setEdicion(true);
-                                                // Guardar los datos actuales como originales al iniciar edición
                                                 setOriginalData(formData);
                                             }}
                                             className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"

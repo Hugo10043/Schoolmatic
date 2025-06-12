@@ -84,7 +84,6 @@ frontend/
    ```
 
 5. **Asegúrate de que el backend esté accesible desde `http://localhost/Schoolmatic/backend/api/`**
-Re
 
 ## Créditos
 

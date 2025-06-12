@@ -14,55 +14,89 @@ const Calendario = () => {
 
     const traducirTexto = async (texto) => {
         try {
-            const response = await fetch(
-                `https://api.mymemory.translated.net/get?q=${encodeURIComponent(texto)}&langpair=en|es`
-            );
+            const response = await fetch('https://deep-translate1.p.rapidapi.com/language/translate/v2', {
+                method: 'POST',
+                headers: {
+                    'x-rapidapi-key': 'a59ab16ff5mshe4eddcef3ec3c70p16006djsn95e18936b8a1',
+                    'x-rapidapi-host': 'deep-translate1.p.rapidapi.com',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    q: texto,
+                    source: 'en',
+                    target: 'es'
+                })
+            });
 
             const data = await response.json();
-            return data.responseData?.translatedText || texto;
+            return data.data?.translations?.translatedText || texto;
         } catch (error) {
-            console.error('Error traduciendo:', error);
+            console.error('Error al traducir:', error);
             return texto;
         }
     };
 
-    // useEffect(() => {
-    //     const year = currentDate.getFullYear();
-    //     const fetchFestivos = async () => {
-    //         try {
-    //             const response = await fetch(
-    //                 `https://calendarific.com/api/v2/holidays?api_key=qET1avp72hJaaUmHItlj3UOofdJZlTRS&country=es&year=${year}`
-    //             );
+    const traducirTipos = async (tipos) => {
+        try {
+            // Traducir todos los tipos en paralelo
+            const tiposTraducidos = await Promise.all(
+                tipos.map(async tipo => {
+                    const tipoTraducido = await traducirTexto(tipo);
+                    return tipoTraducido;
+                })
+            );
+            return tiposTraducidos;
+        } catch (error) {
+            console.error('Error al traducir tipos:', error);
+            return tipos;
+        }
+    };
 
-    //             if (!response.ok) throw new Error('Error al obtener festivos');
 
-    //             const data = await response.json();
+    useEffect(() => {
+        const year = currentDate.getFullYear();
+        const fetchFestivos = async () => {
+            try {
+                const response = await fetch(
+                    `https://calendarific.com/api/v2/holidays?api_key=qET1avp72hJaaUmHItlj3UOofdJZlTRS&de=hugobravocuesta2005@gmail.com&country=es&year=${year}`
+                );
 
-    //             // Traducir los nombres de los festivos
-    //             const festivosTraducidos = await Promise.all(
-    //                 data.response.holidays.map(async festivo => {
-    //                     const traduccion = await traducirTexto(festivo.name);
-    //                     const descripcion = await traducirTexto(festivo.description);
-    //                     const tipo = festivo.type;
-    //                     return {
-    //                         ...festivo,
-    //                         translatedName: traduccion,
-    //                         translatedDescription: descripcion,
-    //                         type: tipo,
-    //                     };
-    //                 })
-    //             );
+                if (!response.ok) throw new Error('Error al obtener festivos');
 
-    //             setFestivos(festivosTraducidos);
-    //             setLoading(false);
-    //         } catch (err) {
-    //             setError(err.message);
-    //             setLoading(false);
-    //         }
-    //     };
+                const data = await response.json();
 
-    //     fetchFestivos();
-    // }, [currentDate]);
+
+                const festivosTraducidos = await Promise.all(
+                    data.response.holidays.map(async festivo => {
+                        const nombreTraducido = await traducirTexto(festivo.name);
+
+                        const descripcionTraducida = festivo.description
+                            ? await traducirTexto(festivo.description)
+                            : 'Día festivo oficial';
+
+                        const tiposTraducidos = festivo.type && festivo.type.length > 0
+                            ? await traducirTipos(festivo.type)
+                            : ['Festivo nacional'];
+
+                        return {
+                            ...festivo,
+                            translatedName: nombreTraducido,
+                            translatedDescription: descripcionTraducida,
+                            translatedTypes: tiposTraducidos,
+                        };
+                    })
+                );
+
+                setFestivos(festivosTraducidos);
+                setLoading(false);
+            } catch (err) {
+                setError(err.message);
+                setLoading(false);
+            }
+        };
+
+        fetchFestivos();
+    }, [currentDate]);
 
     const cambiarMes = (incremento) => {
         setCurrentDate(prevDate => {
@@ -301,10 +335,10 @@ const Calendario = () => {
                                         >
                                             <div className="font-semibold text-indigo-700">{festivo.translatedName}</div>
                                             <div className="text-sm text-gray-600 mt-2">
-                                                <span className="font-medium">Tipo:</span> {festivo.type?.join(', ') || 'Festivo nacional'}
+                                                <span className="font-medium">Tipo:</span>  {festivo.translatedTypes?.join(', ') || 'Festivo nacional'}
                                             </div>
                                             <div className="text-sm text-gray-600">
-                                                <span className="font-medium">Descripción:</span> {festivo.description || 'Día festivo oficial'}
+                                                <span className="font-medium">Descripción:</span> {festivo.translatedDescription}
                                             </div>
                                         </li>
                                     ))}

@@ -1231,13 +1231,39 @@ function asignarClaseAProfesor($conexion, $id_profesor, $tipo_curso, $curso, $cl
 
     $stmt->bind_param("isss", $id_profesor, $tipo_curso, $curso, $clase);
     $ok = $stmt->execute();
+    $affectedRows = $stmt->affected_rows;
     $resultado = [
         "ok" => $ok,
         "error" => $ok ? null : "Error al insertar en profesor_clases",
         "db_error" => $ok ? null : $stmt->error,
         "db_errno" => $ok ? null : $stmt->errno,
+        "affected_rows" => $affectedRows,
     ];
     $stmt->close();
+
+    if ($ok) {
+        $stmtVerificacion = $conexion->prepare("
+            SELECT COUNT(*) AS total
+            FROM profesor_clases
+            WHERE id_profesor = ? AND tipo_curso = ? AND curso = ? AND clase = ?
+        ");
+
+        if ($stmtVerificacion) {
+            $stmtVerificacion->bind_param("isss", $id_profesor, $tipo_curso, $curso, $clase);
+            $stmtVerificacion->execute();
+            $verificacion = $stmtVerificacion->get_result()->fetch_assoc();
+            $resultado["verification_count"] = isset($verificacion["total"]) ? (int)$verificacion["total"] : 0;
+            $stmtVerificacion->close();
+        }
+
+        $dbActual = $conexion->query("SELECT DATABASE() AS db_actual");
+        if ($dbActual) {
+            $filaDb = $dbActual->fetch_assoc();
+            $resultado["db_actual"] = $filaDb["db_actual"] ?? null;
+            $dbActual->free();
+        }
+    }
+
     return $resultado;
 }
 

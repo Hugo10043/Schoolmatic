@@ -174,8 +174,16 @@ switch ($metodo) {
             if (!empty($resultado['ok'])) {
                 registrarDebugAsistencia('Clase asignada correctamente', [
                     'input' => $input,
+                    'resultado' => $resultado,
                 ]);
-                echo json_encode(['success' => true]);
+                echo json_encode([
+                    'success' => true,
+                    'debug' => [
+                        'affected_rows' => $resultado['affected_rows'] ?? null,
+                        'verification_count' => $resultado['verification_count'] ?? null,
+                        'db_actual' => $resultado['db_actual'] ?? null,
+                    ],
+                ]);
             } else {
                 registrarDebugAsistencia('Fallo al asignar clase', [
                     'input' => $input,

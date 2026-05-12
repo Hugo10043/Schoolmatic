@@ -1086,7 +1086,8 @@ function obtenerAlumnosPorClaseYFecha($conexion, $tipo, $curso, $clase, $fecha)
             a.apellidos, 
             a.dni, 
             a.foto,
-            asis.estado AS estado_existente
+            asis.estado AS estado_existente,
+            asis.comentario
         FROM alumnos a
         LEFT JOIN asistencias asis 
             ON a.id = asis.id_alumno 

@@ -31,6 +31,24 @@ try {
 
 $metodo = $_SERVER['REQUEST_METHOD'];
 
+function obtenerInputRequest()
+{
+    $rawInput = file_get_contents('php://input');
+    $input = json_decode($rawInput, true);
+
+    if (is_array($input)) {
+        return $input;
+    }
+
+    if (!empty($_POST)) {
+        return $_POST;
+    }
+
+    $formInput = [];
+    parse_str($rawInput, $formInput);
+    return is_array($formInput) ? $formInput : [];
+}
+
 switch ($metodo) {
     case 'GET':
         if ($datosToken['rol'] === 'admin' && isset($_GET['profesores'])) {
@@ -68,7 +86,7 @@ switch ($metodo) {
         break;
 
     case 'POST':
-        $input = json_decode(file_get_contents('php://input'), true);
+        $input = obtenerInputRequest();
 
         if ($datosToken['rol'] === 'profesor') {
             $profesorId = obtenerIdProfesorPorUsuarioId($conexion, $datosToken['sub']);

@@ -71,27 +71,55 @@ switch ($metodo) {
         $input = json_decode(file_get_contents('php://input'), true);
 
         if ($datosToken['rol'] === 'profesor') {
-            $profesor = obtenerIdProfesorPorUsuarioId($conexion, $datosToken['sub']);
+            $profesorId = obtenerIdProfesorPorUsuarioId($conexion, $datosToken['sub']);
+            if (is_array($profesorId)) {
+                $profesorId = $profesorId['id'] ?? null;
+            }
+            if (!$profesorId && function_exists('obtenerIdProfesor')) {
+                $profesorId = obtenerIdProfesor($conexion, $datosToken['sub']);
+            }
 
-            if (!$profesor) {
+            if (!$profesorId) {
                 http_response_code(404);
                 echo json_encode(["error" => "Profesor no encontrado"]);
                 exit;
             }
 
-            $exito = guardarAsistencia(
-                $conexion,
-                $input['alumno_id'],
-                $input['fecha'],
-                $input['estado'],
-                $profesor
-            );
+            $alumnoId = $input['id_alumno'] ?? $input['alumno_id'] ?? $input['id'] ?? null;
+            $fecha = $input['fecha'] ?? null;
+            $estadoRaw = trim((string)($input['estado'] ?? ''));
+            $estado = strtolower($estadoRaw);
+            $estadoMap = [
+                'presente' => 'Presente',
+                'ausente' => 'Ausente',
+                'justificada' => 'Justificada',
+            ];
+            $estado = $estadoMap[$estado] ?? null;
 
-            if ($exito) {
-                echo json_encode(["mensaje" => "Asistencia guardada"]);
-            } else {
+            if (empty($alumnoId) || empty($fecha) || empty($estado)) {
                 http_response_code(400);
-                echo json_encode(["error" => "Error al guardar la asistencia"]);
+                echo json_encode(["error" => "Datos incompletos o estado invalido"]);
+                exit;
+            }
+
+            try {
+                $exito = guardarAsistencia(
+                    $conexion,
+                    (int)$alumnoId,
+                    $fecha,
+                    $estado,
+                    (int)$profesorId
+                );
+
+                if ($exito) {
+                    echo json_encode(["mensaje" => "Asistencia guardada"]);
+                } else {
+                    http_response_code(400);
+                    echo json_encode(["error" => "Error al guardar la asistencia"]);
+                }
+            } catch (Throwable $e) {
+                http_response_code(500);
+                echo json_encode(["error" => "Error interno al guardar asistencia", "detalle" => $e->getMessage()]);
             }
         } else if ($datosToken['rol'] === 'admin') {
             if (

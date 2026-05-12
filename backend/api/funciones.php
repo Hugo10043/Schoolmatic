@@ -1116,21 +1116,81 @@ function obtenerAsistenciasDeAlumno($conexion, $usuario_id)
 
 function guardarAsistencia($conexion, $alumno_id, $fecha, $estado, $id_profesor)
 {
+    static $hasProfesorColumn = null;
+    if ($hasProfesorColumn === null) {
+        $columnCheck = $conexion->query("SHOW COLUMNS FROM asistencias LIKE 'id_profesor'");
+        if (!$columnCheck) {
+            throw new Exception("Error SQL al comprobar columnas de asistencias: " . $conexion->error);
+        }
+        $hasProfesorColumn = $columnCheck->num_rows > 0;
+    }
 
     $stmtCheck = $conexion->prepare("SELECT id FROM asistencias WHERE id_alumno = ? AND fecha = ?");
+    if (!$stmtCheck) {
+        throw new Exception("Error SQL al comprobar asistencia: " . $conexion->error);
+    }
     $stmtCheck->bind_param("is", $alumno_id, $fecha);
     $stmtCheck->execute();
     $existing = $stmtCheck->get_result()->fetch_assoc();
+    $stateCandidates = array_values(array_unique([
+        $estado,
+        strtolower($estado),
+        ucfirst(strtolower($estado)),
+    ]));
 
     if ($existing) {
-        $stmt = $conexion->prepare("UPDATE asistencias SET estado = ?, id_profesor = ? WHERE id = ?");
-        $stmt->bind_param("sii", $estado, $id_profesor, $existing['id']);
+        if ($hasProfesorColumn) {
+            foreach ($stateCandidates as $estadoTry) {
+                $stmt = $conexion->prepare("UPDATE asistencias SET estado = ?, id_profesor = ?, comentario = '' WHERE id = ?");
+                if (!$stmt) {
+                    throw new Exception("Error SQL al preparar update de asistencia: " . $conexion->error);
+                }
+                $stmt->bind_param("sii", $estadoTry, $id_profesor, $existing['id']);
+                if ($stmt->execute()) {
+                    return true;
+                }
+            }
+            return false;
+        } else {
+            foreach ($stateCandidates as $estadoTry) {
+                $stmt = $conexion->prepare("UPDATE asistencias SET estado = ?, comentario = '' WHERE id = ?");
+                if (!$stmt) {
+                    throw new Exception("Error SQL al preparar update de asistencia: " . $conexion->error);
+                }
+                $stmt->bind_param("si", $estadoTry, $existing['id']);
+                if ($stmt->execute()) {
+                    return true;
+                }
+            }
+            return false;
+        }
     } else {
-        $stmt = $conexion->prepare("INSERT INTO asistencias (id_alumno, id_profesor, fecha, estado) VALUES (?, ?, ?, ?)");
-        $stmt->bind_param("iiss", $alumno_id, $id_profesor, $fecha, $estado);
+        if ($hasProfesorColumn) {
+            foreach ($stateCandidates as $estadoTry) {
+                $stmt = $conexion->prepare("INSERT INTO asistencias (id_alumno, id_profesor, fecha, estado, comentario) VALUES (?, ?, ?, ?, '')");
+                if (!$stmt) {
+                    throw new Exception("Error SQL al preparar insert de asistencia: " . $conexion->error);
+                }
+                $stmt->bind_param("iiss", $alumno_id, $id_profesor, $fecha, $estadoTry);
+                if ($stmt->execute()) {
+                    return true;
+                }
+            }
+            return false;
+        } else {
+            foreach ($stateCandidates as $estadoTry) {
+                $stmt = $conexion->prepare("INSERT INTO asistencias (id_alumno, fecha, estado, comentario) VALUES (?, ?, ?, '')");
+                if (!$stmt) {
+                    throw new Exception("Error SQL al preparar insert de asistencia: " . $conexion->error);
+                }
+                $stmt->bind_param("iss", $alumno_id, $fecha, $estadoTry);
+                if ($stmt->execute()) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
-
-    return $stmt->execute();
 }
 
 function asignarClaseAProfesor($conexion, $id_profesor, $tipo_curso, $curso, $clase)

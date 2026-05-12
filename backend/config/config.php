@@ -1,7 +1,7 @@
 <?php
 $nombre_host = 'localhost';
-$nombre_usuario = 'root';
-$password_db = '';
-$nombre_db = "schoolmatic";
+$nombre_usuario = 'hugobr_hugobr';
+$password_db = 'Hugobravocuesta.2005';
+$nombre_db = "hugobr_Schoolmatic";
 
 ?>

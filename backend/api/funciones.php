@@ -1195,9 +1195,50 @@ function guardarAsistencia($conexion, $alumno_id, $fecha, $estado, $id_profesor)
 
 function asignarClaseAProfesor($conexion, $id_profesor, $tipo_curso, $curso, $clase)
 {
+    $stmtProfesor = $conexion->prepare("SELECT id FROM profesores WHERE id = ?");
+    if (!$stmtProfesor) {
+        return [
+            "ok" => false,
+            "error" => "Error al preparar validacion de profesor",
+            "db_error" => $conexion->error,
+            "db_errno" => $conexion->errno,
+        ];
+    }
+
+    $stmtProfesor->bind_param("i", $id_profesor);
+    $stmtProfesor->execute();
+    $profesor = $stmtProfesor->get_result()->fetch_assoc();
+    $stmtProfesor->close();
+
+    if (!$profesor) {
+        return [
+            "ok" => false,
+            "error" => "El profesor indicado no existe",
+            "db_error" => null,
+            "db_errno" => null,
+        ];
+    }
+
     $stmt = $conexion->prepare("INSERT INTO profesor_clases (id_profesor, tipo_curso, curso, clase) VALUES (?, ?, ?, ?)");
+    if (!$stmt) {
+        return [
+            "ok" => false,
+            "error" => "Error al preparar insercion de clase",
+            "db_error" => $conexion->error,
+            "db_errno" => $conexion->errno,
+        ];
+    }
+
     $stmt->bind_param("isss", $id_profesor, $tipo_curso, $curso, $clase);
-    return $stmt->execute();
+    $ok = $stmt->execute();
+    $resultado = [
+        "ok" => $ok,
+        "error" => $ok ? null : "Error al insertar en profesor_clases",
+        "db_error" => $ok ? null : $stmt->error,
+        "db_errno" => $ok ? null : $stmt->errno,
+    ];
+    $stmt->close();
+    return $resultado;
 }
 
 function justificarFalta($conexion, $id_asistencia, $id_alumno, $comentario)

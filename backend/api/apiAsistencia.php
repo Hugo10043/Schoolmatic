@@ -49,6 +49,11 @@ function obtenerInputRequest()
     return is_array($formInput) ? $formInput : [];
 }
 
+function registrarDebugAsistencia($mensaje, $contexto = [])
+{
+    error_log('[apiAsistencia] ' . $mensaje . ' | ' . json_encode($contexto, JSON_UNESCAPED_UNICODE));
+}
+
 switch ($metodo) {
     case 'GET':
         if ($datosToken['rol'] === 'admin' && isset($_GET['profesores'])) {
@@ -140,28 +145,65 @@ switch ($metodo) {
                 echo json_encode(["error" => "Error interno al guardar asistencia", "detalle" => $e->getMessage()]);
             }
         } else if ($datosToken['rol'] === 'admin') {
+            registrarDebugAsistencia('Solicitud de asignacion recibida', [
+                'rol' => $datosToken['rol'] ?? null,
+                'usuario_token' => $datosToken['sub'] ?? null,
+                'input' => $input,
+            ]);
+
             if (
                 empty($input['id_profesor']) || empty($input['tipo_curso']) ||
                 empty($input['curso']) || empty($input['clase'])
             ) {
+                registrarDebugAsistencia('Asignacion rechazada por datos incompletos', [
+                    'input' => $input,
+                ]);
                 http_response_code(400);
                 echo json_encode(['error' => 'Datos incompletos']);
                 exit;
             }
 
-            $exito = asignarClaseAProfesor(
+            $resultado = asignarClaseAProfesor(
                 $conexion,
-                $input['id_profesor'],
-                $input['tipo_curso'],
-                $input['curso'],
-                $input['clase']
+                (int)$input['id_profesor'],
+                trim((string)$input['tipo_curso']),
+                trim((string)$input['curso']),
+                trim((string)$input['clase'])
             );
 
-            if ($exito) {
+            if (!empty($resultado['ok'])) {
+                registrarDebugAsistencia('Clase asignada correctamente', [
+                    'input' => $input,
+                ]);
                 echo json_encode(['success' => true]);
             } else {
-                http_response_code(500);
-                echo json_encode(["error" => "Error al asignar la clase"]);
+                registrarDebugAsistencia('Fallo al asignar clase', [
+                    'input' => $input,
+                    'resultado' => $resultado,
+                ]);
+                $detalleError = $resultado['error'] ?? null;
+                if (!empty($resultado['db_errno']) || !empty($resultado['db_error'])) {
+                    $detalleError .= ' | MySQL';
+                    if (!empty($resultado['db_errno'])) {
+                        $detalleError .= ' #' . $resultado['db_errno'];
+                    }
+                    if (!empty($resultado['db_error'])) {
+                        $detalleError .= ': ' . $resultado['db_error'];
+                    }
+                }
+                http_response_code(400);
+                echo json_encode([
+                    "error" => "Error al asignar la clase",
+                    "detalle" => $detalleError,
+                    "db_error" => $resultado['db_error'] ?? null,
+                    "db_errno" => $resultado['db_errno'] ?? null,
+                    "log_context" => [
+                        "id_profesor" => (int)$input['id_profesor'],
+                        "tipo_curso" => trim((string)$input['tipo_curso']),
+                        "curso" => trim((string)$input['curso']),
+                        "clase" => trim((string)$input['clase']),
+                    ],
+                ]);
             }
         }
         break;
